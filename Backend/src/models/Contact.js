@@ -40,12 +40,35 @@ const contactSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    customFields: {
+      type: Map,
+      of: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
-contactSchema.index({ organizationId: 1, owner: 1 });
-contactSchema.index({ organizationId: 1, companyId: 1 });
-contactSchema.index({ organizationId: 1, createdAt: -1 });
+contactSchema.index({ organizationId: 1, isDeleted: 1, owner: 1 });
+contactSchema.index({ organizationId: 1, isDeleted: 1, companyId: 1 });
+contactSchema.index({ organizationId: 1, isDeleted: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Contact', contactSchema);

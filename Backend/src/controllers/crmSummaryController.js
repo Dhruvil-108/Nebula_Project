@@ -5,10 +5,10 @@ const { scopedFilter } = require('../middleware/tenant');
 /**
  * GET /api/v1/crm/summary
  * KPI payload shaped for the existing Dashboard KPI-card contract:
- *  - active leads (not yet won/lost)
+ *  - active leads (new, contacted, qualified; not converted/disqualified)
  *  - deals in pipeline (count + total value of non-closed stages)
  *  - deals won this month (count + value)
- *  - conversion rate (won / total closed leads)
+ *  - conversion rate (recomputed from deal outcomes: won deals / total closed deals)
  */
 const getCrmSummary = async (req, res) => {
   try {
@@ -16,14 +16,25 @@ const getCrmSummary = async (req, res) => {
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
-    const [activeLeadsCount, closedLeadCount, wonLeadCount, pipelineAgg, wonThisMonthAgg] = await Promise.all([
-      Lead.countDocuments(scopedFilter(req, { status: { $nin: ['won', 'lost'] } })),
-      Lead.countDocuments(scopedFilter(req, { status: { $in: ['won', 'lost'] } })),
-      Lead.countDocuments(scopedFilter(req, { status: 'won' })),
+    const [
+      activeLeadsCount,
+      convertedLeadsCount,
+      disqualifiedLeadsCount,
+      wonDealsCount,
+      lostDealsCount,
+      pipelineAgg,
+      wonThisMonthAgg,
+    ] = await Promise.all([
+      Lead.countDocuments(scopedFilter(req, { status: { $nin: ['converted', 'disqualified'] }, isDeleted: false })),
+      Lead.countDocuments(scopedFilter(req, { status: 'converted', isDeleted: false })),
+      Lead.countDocuments(scopedFilter(req, { status: 'disqualified', isDeleted: false })),
+      Deal.countDocuments(scopedFilter(req, { stage: 'won', isDeleted: false })),
+      Deal.countDocuments(scopedFilter(req, { stage: 'lost', isDeleted: false })),
       Deal.aggregate([
         {
           $match: {
             organizationId: req.organizationId,
+            isDeleted: false,
             stage: { $nin: ['won', 'lost'] },
           },
         },
@@ -33,10 +44,8 @@ const getCrmSummary = async (req, res) => {
         {
           $match: {
             organizationId: req.organizationId,
+            isDeleted: false,
             stage: 'won',
-            // wonAt is set when the deal enters the 'won' stage — accurate
-            // even if the deal record is edited later. Falls back to
-            // updatedAt for deals created before the wonAt field existed.
             $or: [
               { wonAt: { $gte: monthStart, $lt: monthEnd } },
               { wonAt: null, updatedAt: { $gte: monthStart, $lt: monthEnd } },
@@ -49,8 +58,19 @@ const getCrmSummary = async (req, res) => {
 
     const pipeline = pipelineAgg[0] || { count: 0, totalValue: 0 };
     const wonThisMonth = wonThisMonthAgg[0] || { count: 0, totalValue: 0 };
-    const conversionRate =
-      closedLeadCount > 0 ? Math.round((wonLeadCount / closedLeadCount) * 1000) / 10 : null;
+
+    // Recompute conversion rate from deal outcomes (won / (won + lost))
+    const totalClosedDeals = wonDealsCount + lostDealsCount;
+    let conversionRate = null;
+    if (totalClosedDeals > 0) {
+      conversionRate = Math.round((wonDealsCount / totalClosedDeals) * 1000) / 10;
+    } else {
+      // Fallback to lead conversion rate if no deals closed yet
+      const totalClosedLeads = convertedLeadsCount + disqualifiedLeadsCount;
+      if (totalClosedLeads > 0) {
+        conversionRate = Math.round((convertedLeadsCount / totalClosedLeads) * 1000) / 10;
+      }
+    }
 
     return res.json({
       activeLeads: activeLeadsCount,
@@ -61,7 +81,7 @@ const getCrmSummary = async (req, res) => {
       conversionRate,
     });
   } catch (err) {
-    console.error('[crmController.getCrmSummary] Error:', err);
+    console.error('[crmSummaryController.getCrmSummary] Error:', err);
     return res.status(500).json({ error: 'Failed to retrieve CRM summary.' });
   }
 };

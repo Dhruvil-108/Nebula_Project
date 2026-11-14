@@ -123,6 +123,18 @@ const expenseItemSchema = new mongoose.Schema({
     trim: true,
     default: '',
   },
+  dealId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Deal',
+    default: null,
+    index: true,
+  },
+  companyId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Company',
+    default: null,
+    index: true,
+  },
 });
 
 const expenseClaimSchema = new mongoose.Schema(

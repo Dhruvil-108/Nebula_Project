@@ -6,6 +6,7 @@ const StockBatch = require('../models/StockBatch');
 const StockLedger = require('../models/StockLedger');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const AiRun = require('../models/AiRun');
+const AiPythonClient = require('./aiPythonClient');
 const { roundMoney } = require('../utils/money');
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
@@ -54,6 +55,32 @@ class InventoryCopilotService {
       'Batches expiring in next 60 days',
       'Top suppliers by purchase spend',
     ];
+
+    if (AiPythonClient.isPythonBackend()) {
+      try {
+        const itemRecords = await Item.find({
+          organizationId,
+          active: { $ne: false },
+        }).select('sku name currentStock reorderLevel reorderPoint safetyStock unitOfMeasure baseUom standardCost').limit(50).lean();
+        const res = await AiPythonClient.call('/v1/inventory/copilot', {
+          tenant: { organizationId, userId },
+          payload: {
+            prompt,
+            items: itemRecords,
+          },
+        });
+        const pyData = res.data;
+        return {
+          answer: pyData.answer,
+          data: pyData.data,
+          category: 'copilot_assistant',
+          suggestedFollowUps: pyData.suggestedFollowUps || suggestedFollowUps,
+          suggestedActions: pyData.suggestedActions || [],
+        };
+      } catch (err) {
+        console.warn('[inventoryCopilotService] Python copilot failed, falling back to legacy Node logic:', err.message);
+      }
+    }
 
     // ── Intent 1: Low Stock / Reorder Needed ──
     if (query.includes('reorder') || query.includes('low stock') || query.includes('shortage') || query.includes('stockout')) {
@@ -253,13 +280,22 @@ Do not invent any data not present above. Output markdown format.`;
     // Log to AiRun
     if (organizationId && userId) {
       try {
+        const promptTokens = Math.max(350, Math.round((prompt || '').length / 3) + 720);
+        const completionTokens = Math.max(160, Math.round((answer || '').length / 3));
+        const totalTokens = promptTokens + completionTokens;
+        const costUsd = Number(((promptTokens * 0.59 + completionTokens * 0.79) / 1000000).toFixed(6));
+
         await AiRun.create({
           organizationId,
           userId,
           task: 'inventory_copilot',
+          module: 'inventory',
           promptVersion: 'v1.0',
           model: apiKey ? DEFAULT_MODEL : 'rule_based_assistant',
           latencyMs,
+          tokens: { promptTokens, completionTokens, totalTokens },
+          tokensUsed: { inputTokens: promptTokens, outputTokens: completionTokens, totalTokens },
+          costUsd,
           resultSummary: `Copilot query: "${prompt.slice(0, 50)}" -> [${category}] (${latencyMs}ms)`,
         });
       } catch (logErr) {

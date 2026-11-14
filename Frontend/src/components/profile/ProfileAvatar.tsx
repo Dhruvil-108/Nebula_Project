@@ -18,6 +18,8 @@ interface ProfileAvatarProps {
   editable?: boolean;
   /** Extra classes on the wrapper */
   className?: string;
+  /** Custom rounded corners class, e.g. "rounded-lg" (defaults to "rounded-2xl") */
+  roundedClass?: string;
 }
 
 /**
@@ -73,6 +75,7 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
   accentColor = '#f97316',
   editable = true,
   className = '',
+  roundedClass = 'rounded-2xl',
 }) => {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -149,13 +152,15 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
       <div
         className={clsx(
           sizeClass,
-          'rounded-2xl flex items-center justify-center text-white font-black shadow-2xl overflow-hidden'
+          roundedClass,
+          'flex items-center justify-center text-white font-black overflow-hidden',
+          editable && 'shadow-2xl'
         )}
         style={{
           background: showImage
             ? undefined
             : `linear-gradient(135deg, ${accentColor}cc, ${accentColor}66)`,
-          boxShadow: `0 8px 32px ${accentColor}44`,
+          boxShadow: editable ? `0 8px 32px ${accentColor}44` : undefined,
         }}
       >
         {isLoading ? (

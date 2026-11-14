@@ -3,6 +3,7 @@ const PurchaseOrder = require('../models/PurchaseOrder');
 const GoodsReceiptNote = require('../models/GoodsReceiptNote');
 const SupplierInvoice = require('../models/SupplierInvoice');
 const AiRun = require('../models/AiRun');
+const AiPythonClient = require('./aiPythonClient');
 const { roundMoney } = require('../utils/money');
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
@@ -38,6 +39,41 @@ class SupplierScoringService {
       supplierId,
       status: { $in: ['matched', 'approved', 'paid'] },
     });
+
+    if (AiPythonClient.isPythonBackend()) {
+      try {
+        const res = await AiPythonClient.call('/v1/inventory/supplier-score', {
+          tenant: { organizationId, userId },
+          payload: {
+            supplierId: String(supplier._id),
+            purchaseOrders: pos,
+            deliveries: grns,
+            qualityInspections: invoices,
+          },
+        });
+        const pyData = res.data;
+        return {
+          supplier: {
+            _id: supplier._id,
+            name: supplier.name,
+            supplierCode: supplier.supplierCode,
+            leadTimeDays: supplier.leadTimeDays,
+          },
+          scorecard: {
+            compositeScore: pyData.compositeScore,
+            grade: pyData.grade,
+            tier: pyData.grade === 'A' ? 'Tier 1 - Preferred Partner' : (pyData.grade === 'B' ? 'Tier 2 - Reliable Supplier' : 'Tier 3 - Review Needed'),
+            tierBadge: pyData.status,
+            onTimeDeliveryRate: pyData.onTimeDeliveryRate,
+            qualityAcceptanceRate: pyData.qualityAcceptanceRate,
+            pricingCompetitivenessScore: pyData.pricingCompetitivenessScore,
+            recommendations: pyData.recommendations,
+          },
+        };
+      } catch (err) {
+        console.warn('[supplierScoringService] Python supplier scoring failed, falling back to legacy Node logic:', err.message);
+      }
+    }
 
     // 2. Metrics calculation
     let onTimeCount = 0;

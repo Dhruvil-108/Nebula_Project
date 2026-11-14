@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const AiRun = require('../models/AiRun');
+const AiPythonClient = require('./aiPythonClient');
 
 /**
  * Nebula Central AI Provider Service
@@ -32,6 +33,28 @@ async function scanReceiptVision({
   categoryNames = [],
   claimId = null,
 }) {
+  if (AiPythonClient.isPythonBackend()) {
+    try {
+      const res = await AiPythonClient.call('/v1/expenses/receipt-ocr', {
+        tenant: { organizationId, userId },
+        payload: {
+          receiptBase64,
+          mimeType,
+          categoryNames,
+          claimId,
+        },
+      });
+      return {
+        success: true,
+        provider: res.meta?.provider || 'python_groq',
+        model: res.meta?.model || 'openai/gpt-oss-120b',
+        extractedData: res.data,
+      };
+    } catch (err) {
+      console.warn('[aiService.scanReceiptVision] Python AI service failed, falling back to legacy Node logic:', err.message);
+    }
+  }
+
   const startTime = Date.now();
   const apiKey = process.env.GEMINI_API_KEY;
   const model = DEFAULT_MODEL;
@@ -182,6 +205,26 @@ async function parseNaturalLanguageExpense({
   text,
   categoryNames = [],
 }) {
+  if (AiPythonClient.isPythonBackend()) {
+    try {
+      const res = await AiPythonClient.call('/v1/expenses/nl-parse', {
+        tenant: { organizationId, userId },
+        payload: {
+          text,
+          categoryNames,
+        },
+      });
+      return {
+        success: true,
+        provider: res.meta?.provider || 'python_groq',
+        model: res.meta?.model || 'openai/gpt-oss-120b',
+        parsedData: res.data,
+      };
+    } catch (err) {
+      console.warn('[aiService.parseNaturalLanguageExpense] Python AI service failed, falling back to legacy Node logic:', err.message);
+    }
+  }
+
   const startTime = Date.now();
   const apiKey = process.env.GEMINI_API_KEY;
   const model = DEFAULT_MODEL;

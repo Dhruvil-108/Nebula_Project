@@ -4,13 +4,18 @@ const Company = require('../models/Company');
 const Contact = require('../models/Contact');
 const Deal = require('../models/Deal');
 const Activity = require('../models/Activity');
+const Campaign = require('../models/Campaign');
+const SalesTeam = require('../models/SalesTeam');
+const Territory = require('../models/Territory');
 const { scopedFilter } = require('../middleware/tenant');
-const { PIPELINE_STAGES, LEAD_SOURCES } = require('../models/Lead');
+const { LEAD_STATUSES, LEAD_SOURCES } = require('../models/Lead');
+const { createAuditLog } = require('../utils/audit');
+const { evaluateAssignment } = require('../services/crmAssignmentService');
 
 const OWNER_FIELDS = 'fullName email role';
 
 // ─────────────────────────────────────────────────────────
-// Shared pipeline helpers (also used by activity timelines)
+// Shared pipeline helpers
 // ─────────────────────────────────────────────────────────
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -27,21 +32,20 @@ const buildActivityTimeline = async (organizationId, relatedToType, relatedToId)
 // ─────────────────────────────────────────────────────────
 const getLeads = async (req, res) => {
   try {
-    const { status, owner, source, search } = req.query;
-    const extra = {};
+    const { status, owner, source, campaignId, search } = req.query;
+    const extra = { isDeleted: false };
 
-    if (status && PIPELINE_STAGES.includes(status)) extra.status = status;
+    if (status && LEAD_STATUSES.includes(status)) extra.status = status;
     if (owner) {
       if (!mongoose.Types.ObjectId.isValid(owner)) {
         return res.status(400).json({ error: 'Invalid owner id.' });
       }
       extra.owner = owner;
     }
-    if (source) {
-      const { LEAD_SOURCES } = require('../models/Lead');
-      if (!LEAD_SOURCES.includes(source)) {
-        return res.status(400).json({ error: 'Invalid source filter.' });
-      }
+    if (campaignId && mongoose.Types.ObjectId.isValid(campaignId)) {
+      extra.campaignId = campaignId;
+    }
+    if (source && LEAD_SOURCES.includes(source)) {
       extra.source = source;
     }
     if (search && String(search).trim()) {
@@ -51,6 +55,9 @@ const getLeads = async (req, res) => {
 
     const leads = await Lead.find(scopedFilter(req, extra))
       .populate('owner', OWNER_FIELDS)
+      .populate('campaignId', 'name type status')
+      .populate('salesTeamId', 'name')
+      .populate('territoryId', 'name')
       .sort({ createdAt: -1 })
       .limit(500)
       .lean();
@@ -67,10 +74,44 @@ const getLeads = async (req, res) => {
 // ─────────────────────────────────────────────────────────
 const createLead = async (req, res) => {
   try {
-    const { leadName, company, email, phone, source, industry, status, owner, notes } = req.body;
+    const {
+      leadName,
+      company,
+      email,
+      phone,
+      source,
+      industry,
+      status,
+      owner,
+      notes,
+      tags,
+      customFields,
+      campaignId,
+      salesTeamId,
+      territoryId,
+    } = req.body;
 
     if (!leadName || !String(leadName).trim()) {
       return res.status(400).json({ error: 'Lead name is required.' });
+    }
+
+    let finalOwner = owner || null;
+    let finalTeam = salesTeamId || null;
+    let finalTerritory = territoryId || null;
+
+    // Run auto-assignment if owner not explicitly provided
+    if (!finalOwner) {
+      const assigned = await evaluateAssignment(req.organizationId, 'lead', {
+        source: source || 'other',
+        industry: industry || '',
+      });
+      if (assigned) {
+        if (assigned.owner) finalOwner = assigned.owner;
+        if (assigned.salesTeamId) finalTeam = assigned.salesTeamId;
+        if (assigned.territoryId) finalTerritory = assigned.territoryId;
+      } else {
+        finalOwner = req.user._id;
+      }
     }
 
     const lead = await Lead.create({
@@ -79,14 +120,29 @@ const createLead = async (req, res) => {
       company: company ? String(company).trim() : '',
       email: email ? String(email).trim().toLowerCase() : '',
       phone: phone ? String(phone).trim() : '',
-      source: source || 'other',
+      source: source && LEAD_SOURCES.includes(source) ? source : 'other',
       industry: industry ? String(industry).trim() : '',
-      status: PIPELINE_STAGES.includes(status) ? status : 'new',
-      owner: owner || req.user._id,
+      status: status && LEAD_STATUSES.includes(status) ? status : 'new',
+      owner: finalOwner,
+      salesTeamId: finalTeam,
+      territoryId: finalTerritory,
+      campaignId: campaignId && mongoose.Types.ObjectId.isValid(campaignId) ? campaignId : null,
       notes: notes ? String(notes).trim() : '',
+      tags: Array.isArray(tags) ? tags : [],
+      customFields: customFields && typeof customFields === 'object' ? customFields : {},
     });
 
-    const populated = await Lead.findById(lead._id).populate('owner', OWNER_FIELDS).lean();
+    createAuditLog(req, {
+      action: 'crm_lead_create',
+      entityId: lead._id,
+      entityType: 'Lead',
+      details: { leadName: lead.leadName, source: lead.source, owner: finalOwner },
+    });
+
+    const populated = await Lead.findById(lead._id)
+      .populate('owner', OWNER_FIELDS)
+      .populate('campaignId', 'name type')
+      .lean();
     return res.status(201).json(populated);
   } catch (err) {
     console.error('[leadController.createLead] Error:', err);
@@ -104,8 +160,11 @@ const getLeadById = async (req, res) => {
       return res.status(400).json({ error: 'Invalid lead id.' });
     }
 
-    const lead = await Lead.findOne(scopedFilter(req, { _id: id }))
+    const lead = await Lead.findOne(scopedFilter(req, { _id: id, isDeleted: false }))
       .populate('owner', OWNER_FIELDS)
+      .populate('campaignId', 'name type status')
+      .populate('convertedDealId', 'dealName amount stage')
+      .populate('convertedContactId', 'fullName email phone')
       .lean();
 
     if (!lead) {
@@ -131,7 +190,22 @@ const updateLead = async (req, res) => {
       return res.status(400).json({ error: 'Invalid lead id.' });
     }
 
-    const allowedFields = ['leadName', 'company', 'email', 'phone', 'source', 'industry', 'status', 'owner', 'notes'];
+    const allowedFields = [
+      'leadName',
+      'company',
+      'email',
+      'phone',
+      'source',
+      'industry',
+      'status',
+      'owner',
+      'notes',
+      'tags',
+      'customFields',
+      'campaignId',
+      'salesTeamId',
+      'territoryId',
+    ];
     const updates = {};
     for (const field of allowedFields) {
       if (req.body[field] !== undefined) {
@@ -144,28 +218,35 @@ const updateLead = async (req, res) => {
       }
     }
 
-    if (updates.status !== undefined && !PIPELINE_STAGES.includes(updates.status)) {
-      return res.status(400).json({ error: 'Invalid lead status.' });
+    if (updates.status !== undefined && !LEAD_STATUSES.includes(updates.status)) {
+      return res.status(400).json({ error: `Invalid lead status. Allowed: ${LEAD_STATUSES.join(', ')}` });
     }
     if (updates.source !== undefined && !LEAD_SOURCES.includes(updates.source)) {
       return res.status(400).json({ error: 'Invalid lead source.' });
     }
-    // ObjectId fields must be valid before hitting Mongo
     if (updates.owner && !mongoose.Types.ObjectId.isValid(updates.owner)) {
       return res.status(400).json({ error: 'Invalid owner id.' });
     }
 
     const lead = await Lead.findOneAndUpdate(
-      scopedFilter(req, { _id: id }),
+      scopedFilter(req, { _id: id, isDeleted: false }),
       { $set: updates },
       { new: true, runValidators: true }
     )
       .populate('owner', OWNER_FIELDS)
+      .populate('campaignId', 'name type')
       .lean();
 
     if (!lead) {
       return res.status(404).json({ error: 'Lead not found.' });
     }
+
+    createAuditLog(req, {
+      action: 'crm_lead_update',
+      entityId: lead._id,
+      entityType: 'Lead',
+      details: updates,
+    });
 
     return res.json(lead);
   } catch (err) {
@@ -175,7 +256,7 @@ const updateLead = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────
-// DELETE /api/v1/crm/leads/:id
+// DELETE /api/v1/crm/leads/:id (Soft delete)
 // ─────────────────────────────────────────────────────────
 const deleteLead = async (req, res) => {
   try {
@@ -184,15 +265,24 @@ const deleteLead = async (req, res) => {
       return res.status(400).json({ error: 'Invalid lead id.' });
     }
 
-    const lead = await Lead.findOneAndDelete(scopedFilter(req, { _id: id }));
+    const lead = await Lead.findOne(scopedFilter(req, { _id: id, isDeleted: false }));
     if (!lead) {
       return res.status(404).json({ error: 'Lead not found.' });
     }
 
-    // Cascade-delete activities attached to this lead
-    await Activity.deleteMany(scopedFilter(req, { relatedToType: 'lead', relatedToId: id }));
+    lead.isDeleted = true;
+    lead.deletedAt = new Date();
+    lead.deletedBy = req.user._id;
+    await lead.save();
 
-    return res.json({ message: 'Lead deleted successfully.' });
+    createAuditLog(req, {
+      action: 'crm_lead_delete',
+      entityId: lead._id,
+      entityType: 'Lead',
+      details: { leadName: lead.leadName },
+    });
+
+    return res.json({ message: 'Lead soft-deleted successfully.' });
   } catch (err) {
     console.error('[leadController.deleteLead] Error:', err);
     return res.status(500).json({ error: 'Failed to delete lead.' });
@@ -200,10 +290,42 @@ const deleteLead = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────
+// POST /api/v1/crm/leads/:id/restore (Restore soft-deleted lead)
+// ─────────────────────────────────────────────────────────
+const restoreLead = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'Invalid lead id.' });
+    }
+
+    const lead = await Lead.findOne(scopedFilter(req, { _id: id, isDeleted: true }));
+    if (!lead) {
+      return res.status(404).json({ error: 'Soft-deleted lead not found.' });
+    }
+
+    lead.isDeleted = false;
+    lead.deletedAt = null;
+    lead.deletedBy = null;
+    await lead.save();
+
+    createAuditLog(req, {
+      action: 'crm_lead_restore',
+      entityId: lead._id,
+      entityType: 'Lead',
+      details: { leadName: lead.leadName },
+    });
+
+    return res.json({ message: 'Lead restored successfully.', lead });
+  } catch (err) {
+    console.error('[leadController.restoreLead] Error:', err);
+    return res.status(500).json({ error: 'Failed to restore lead.' });
+  }
+};
+
+// ─────────────────────────────────────────────────────────
 // POST /api/v1/crm/leads/:id/convert
-// Atomic: Contact + (Company if new) + Deal; lead → status "won".
-// Mirrors the signup pattern: try a Mongo transaction, fall back to
-// sequential writes with manual cleanup on standalone instances.
+// Atomic: Contact + (Company if new) + Deal; lead → status "converted"
 // ─────────────────────────────────────────────────────────
 const convertLead = async (req, res) => {
   const { id } = req.params;
@@ -215,81 +337,97 @@ const convertLead = async (req, res) => {
   const userId = req.user._id;
   const dealAmount = Number(req.body?.dealAmount) || 0;
 
-  // Tracks created docs so the non-transactional fallback can manually roll back
   const created = { companyId: null, contactId: null, dealId: null };
 
   const runConversion = async (session) => {
     const opts = session ? { session } : {};
 
-    const lead = await Lead.findOne({ _id: id, organizationId }).session(session || null);
+    const lead = await Lead.findOne(scopedFilter(req, { _id: id, isDeleted: false })).session(session || null);
     if (!lead) {
-      const e = new Error('Lead not found.');
-      e.status = 404;
-      throw e;
+      const err = new Error('Lead not found.');
+      err.status = 404;
+      throw err;
     }
-    if (lead.status === 'won' || lead.status === 'lost') {
-      const e = new Error(`Lead is already ${lead.status} and cannot be converted.`);
-      e.status = 400;
-      throw e;
+    if (lead.status === 'converted') {
+      const err = new Error('Lead has already been converted.');
+      err.status = 409;
+      throw err;
     }
 
-    // 1. Company — reuse existing (case-insensitive name match) or create
+    // 1. Company deduplication or creation
     let company = null;
-    if (lead.company) {
-      company = await Company.findOne({ organizationId, name: new RegExp(`^${escapeRegex(lead.company)}$`, 'i') }).session(session || null);
+    if (lead.company && lead.company.trim()) {
+      const rx = new RegExp(`^${escapeRegex(lead.company.trim())}$`, 'i');
+      company = await Company.findOne({ organizationId, isDeleted: false, name: rx }).session(session || null);
       if (!company) {
-        const [companyDoc] = await Company.create(
-          [{ organizationId, name: lead.company, industry: lead.industry || '' }],
+        const [newCompany] = await Company.create(
+          [
+            {
+              organizationId,
+              name: lead.company.trim(),
+              industry: lead.industry || '',
+              phone: lead.phone || '',
+            },
+          ],
           opts
         );
-        company = companyDoc;
+        company = newCompany;
         created.companyId = company._id;
       }
     }
 
-    // 2. Contact from the lead's identity fields
+    // 2. Contact from lead identity
     const [contact] = await Contact.create(
-      [{
-        organizationId,
-        fullName: lead.leadName,
-        email: lead.email || '',
-        phone: lead.phone || '',
-        companyId: company ? company._id : null,
-        title: '',
-        owner: lead.owner || userId,
-      }],
+      [
+        {
+          organizationId,
+          fullName: lead.leadName,
+          email: lead.email || '',
+          phone: lead.phone || '',
+          companyId: company ? company._id : null,
+          title: '',
+          owner: lead.owner || userId,
+        },
+      ],
       opts
     );
     created.contactId = contact._id;
 
     // 3. Deal at "qualified" referencing both
     const [deal] = await Deal.create(
-      [{
-        organizationId,
-        dealName: lead.leadName,
-        companyId: company ? company._id : null,
-        contactId: contact._id,
-        amount: dealAmount,
-        probability: 50,
-        stage: 'qualified',
-        salesperson: lead.owner || userId,
-      }],
+      [
+        {
+          organizationId,
+          dealName: lead.leadName,
+          companyId: company ? company._id : null,
+          contactId: contact._id,
+          amount: dealAmount,
+          probability: 40,
+          stage: 'qualified',
+          campaignId: lead.campaignId || null,
+          salesperson: lead.owner || userId,
+        },
+      ],
       opts
     );
     created.dealId = deal._id;
 
-    // 4. Mark the source lead as won
-    lead.status = 'won';
+    // 4. Mark source lead as converted with references
+    lead.status = 'converted';
+    lead.convertedDealId = deal._id;
+    lead.convertedContactId = contact._id;
+    lead.convertedCompanyId = company ? company._id : null;
+    lead.convertedAt = new Date();
     await lead.save(opts);
 
-    // 5. Timeline entries documenting the conversion
+    // 5. Timeline documentation
     const activityDocs = [
       {
         organizationId,
         type: 'note',
         relatedToType: 'lead',
         relatedToId: lead._id,
-        content: `Lead converted to Contact and Deal${deal ? ` (deal amount: ${dealAmount})` : ''}.`,
+        content: `Lead converted to Contact and Deal (Deal value: $${dealAmount}).`,
         createdBy: userId,
       },
       {
@@ -315,10 +453,17 @@ const convertLead = async (req, res) => {
       await Activity.insertMany(activityDocs);
     }
 
+    createAuditLog(req, {
+      action: 'crm_lead_convert',
+      entityId: lead._id,
+      entityType: 'Lead',
+      details: { dealId: deal._id, contactId: contact._id, dealAmount },
+    });
+
     return { lead, contact, deal, company };
   };
 
-  // ── Attempt 1: real transaction (replica set) ──
+  // Attempt 1: real transaction (replica set)
   let session = null;
   try {
     session = await mongoose.startSession();
@@ -335,8 +480,8 @@ const convertLead = async (req, res) => {
     });
   } catch (txErr) {
     if (session) {
-      try { await session.abortTransaction(); } catch (_) { /* noop */ }
-      try { session.endSession(); } catch (_) { /* noop */ }
+      try { await session.abortTransaction(); } catch (_) {}
+      try { session.endSession(); } catch (_) {}
     }
 
     const isNotReplicaSet =
@@ -352,8 +497,7 @@ const convertLead = async (req, res) => {
       return res.status(status).json({ error: txErr.message || 'Lead conversion failed.' });
     }
 
-    // ── Attempt 2: sequential fallback with manual cleanup (standalone) ──
-    console.warn('[leadController.convertLead] Transactions unsupported — using fallback mode');
+    // Attempt 2: sequential fallback with manual compensation
     try {
       const result = await runConversion(null);
       return res.json({
@@ -364,12 +508,11 @@ const convertLead = async (req, res) => {
         lead: result.lead,
       });
     } catch (fallbackErr) {
-      // Manual rollback of anything created in this failed pass
       try {
         if (created.dealId) await Deal.findByIdAndDelete(created.dealId);
         if (created.contactId) await Contact.findByIdAndDelete(created.contactId);
         if (created.companyId) await Company.findByIdAndDelete(created.companyId);
-      } catch (_) { /* best-effort */ }
+      } catch (_) {}
       console.error('[leadController.convertLead] Fallback error:', fallbackErr);
       const status = fallbackErr.status || 500;
       return res.status(status).json({ error: fallbackErr.message || 'Lead conversion failed.' });
@@ -383,5 +526,6 @@ module.exports = {
   getLeadById,
   updateLead,
   deleteLead,
+  restoreLead,
   convertLead,
 };

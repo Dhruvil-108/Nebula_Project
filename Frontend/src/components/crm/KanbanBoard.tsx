@@ -10,25 +10,35 @@ import {
   type DragStartEvent,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { motion } from 'framer-motion';
-import { GripVertical, Timer } from 'lucide-react';
+import { GripVertical, Timer, DollarSign, TrendingUp } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useMoveDealStage } from '../../hooks/useCrm';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import { StagePill } from './StagePill';
-import { PIPELINE_STAGES, STAGE_LABELS, type Deal, type DealPipeline } from '../../types/crm';
+import { LostReasonModal } from './LostReasonModal';
+import {
+  PIPELINE_STAGES,
+  STAGE_LABELS,
+  type Deal,
+  type DealPipeline,
+  type PipelineStageConfig,
+} from '../../types/crm';
 
 // ── Deal card ──
 interface DealCardProps {
   deal: Deal;
   dragging?: boolean;
+  onClick?: (deal: Deal) => void;
 }
 
-const DealCard: React.FC<DealCardProps> = ({ deal, dragging = false }) => (
+const DealCard: React.FC<DealCardProps> = ({ deal, dragging = false, onClick }) => (
   <div
+    onClick={() => onClick?.(deal)}
     className={clsx(
-      'rounded-xl border bg-white p-3 space-y-2 transition-shadow',
-      dragging ? 'shadow-2xl border-[#f97316] rotate-1' : 'border-[#ECE0D6] hover:border-[#fed7aa] shadow-sm'
+      'rounded-xl border bg-white p-3 space-y-2 transition-all cursor-pointer',
+      dragging
+        ? 'shadow-2xl border-[#f97316] rotate-1'
+        : 'border-[#ECE0D6] hover:border-[#fed7aa] shadow-sm hover:shadow-md'
     )}
   >
     <div className="flex items-start gap-1.5">
@@ -46,67 +56,102 @@ const DealCard: React.FC<DealCardProps> = ({ deal, dragging = false }) => (
         {deal.probability}%
       </span>
     </div>
-    {deal.expectedCloseDate && (
-      <p className="text-[10px] text-[#9B9B9B] pl-5 flex items-center gap-1">
-        <Timer className="w-3 h-3" />
-        {new Date(deal.expectedCloseDate).toLocaleDateString()}
-      </p>
-    )}
+    <div className="flex items-center justify-between pl-5 text-[10px] text-[#9B9B9B]">
+      {deal.expectedCloseDate ? (
+        <span className="flex items-center gap-1">
+          <Timer className="w-3 h-3" />
+          {new Date(deal.expectedCloseDate).toLocaleDateString()}
+        </span>
+      ) : (
+        <span />
+      )}
+      <span className="font-mono text-[10px] text-[#ea580c]">
+        wt. ${(Math.round((deal.amount || 0) * ((deal.probability || 0) / 100))).toLocaleString()}
+      </span>
+    </div>
   </div>
 );
 
 // ── Draggable card wrapper ──
-const DraggableDealCard: React.FC<{ deal: Deal }> = ({ deal }) => {
+const DraggableDealCard: React.FC<{ deal: Deal; onClick?: (deal: Deal) => void }> = ({
+  deal,
+  onClick,
+}) => {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: deal._id });
 
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} className={clsx(isDragging && 'opacity-30')}>
-      <DealCard deal={deal} />
+      <DealCard deal={deal} onClick={onClick} />
     </div>
   );
 };
 
 // ── Column ──
 interface KanbanColumnProps {
-  stage: (typeof PIPELINE_STAGES)[number];
+  stageKey: string;
+  stageName: string;
   deals: Deal[];
   canEdit: boolean;
+  onDealClick?: (deal: Deal) => void;
 }
 
-const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, deals, canEdit }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: `stage-${stage}` });
+const KanbanColumn: React.FC<KanbanColumnProps> = ({
+  stageKey,
+  stageName,
+  deals,
+  canEdit,
+  onDealClick,
+}) => {
+  const { setNodeRef, isOver } = useDroppable({ id: `stage-${stageKey}` });
   const totalValue = deals.reduce((sum, d) => sum + (d.amount || 0), 0);
+  const weightedValue = deals.reduce(
+    (sum, d) => sum + (d.amount || 0) * ((d.probability || 0) / 100),
+    0
+  );
 
   return (
-    <div className="flex flex-col flex-shrink-0 w-64 rounded-2xl border border-[#ECE0D6] bg-[#FBF8F4]">
-      {/* Header: count + total value */}
+    <div className="flex flex-col flex-shrink-0 w-68 rounded-2xl border border-[#ECE0D6] bg-[#FBF8F4]">
+      {/* Header: count + total value + weighted value */}
       <div className="px-3.5 pt-3.5 pb-2.5 border-b border-[#ECE0D6]">
         <div className="flex items-center justify-between mb-1.5">
-          <StagePill stage={stage} />
+          <StagePill stage={stageKey} />
           <span className="text-[10px] font-mono text-[#6B6B6B] bg-white border border-[#ECE0D6] px-1.5 py-0.5 rounded">
             {deals.length}
           </span>
         </div>
-        <p className="text-xs font-semibold text-[#1A1A1A] font-mono">${totalValue.toLocaleString()}</p>
+        <div className="flex items-baseline justify-between mt-1">
+          <div>
+            <span className="text-[10px] text-[#6B6B6B] block">Total</span>
+            <p className="text-xs font-semibold text-[#1A1A1A] font-mono">
+              ${totalValue.toLocaleString()}
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] text-[#ea580c] block">Weighted</span>
+            <p className="text-xs font-semibold text-[#f97316] font-mono">
+              ${Math.round(weightedValue).toLocaleString()}
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Droppable card stack */}
       <div
         ref={setNodeRef}
         className={clsx(
-          'flex-1 space-y-2 p-2.5 min-h-[120px] rounded-b-2xl transition-colors',
+          'flex-1 space-y-2 p-2.5 min-h-[140px] rounded-b-2xl transition-colors',
           canEdit && isOver && 'bg-[#fff7ed] ring-2 ring-[#f97316]/30 ring-inset'
         )}
       >
         {deals.map((deal) =>
           canEdit ? (
-            <DraggableDealCard key={deal._id} deal={deal} />
+            <DraggableDealCard key={deal._id} deal={deal} onClick={onDealClick} />
           ) : (
-            <DealCard key={deal._id} deal={deal} />
+            <DealCard key={deal._id} deal={deal} onClick={onDealClick} />
           )
         )}
         {deals.length === 0 && (
-          <p className="text-[10px] text-[#C9C2B8] text-center py-6 italic">
+          <p className="text-[10px] text-[#C9C2B8] text-center py-8 italic">
             {canEdit ? 'Drop deals here' : 'No deals in this stage'}
           </p>
         )}
@@ -118,16 +163,31 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({ stage, deals, canEdit }) =>
 // ── Board ──
 interface KanbanBoardProps {
   pipeline: DealPipeline | undefined;
+  stages?: PipelineStageConfig[];
+  pipelineId?: string;
   isLoading: boolean;
   onDealClick?: (deal: Deal) => void;
 }
 
-export const KanbanBoard: React.FC<KanbanBoardProps> = ({ pipeline, isLoading, onDealClick }) => {
+export const KanbanBoard: React.FC<KanbanBoardProps> = ({
+  pipeline,
+  stages: customStages,
+  pipelineId,
+  isLoading,
+  onDealClick,
+}) => {
   const { can } = useModuleAccess('crm');
   const canEdit = can('edit');
 
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
-  const moveStage = useMoveDealStage();
+  const [lostModalData, setLostModalData] = useState<{
+    dealId: string;
+    fromStage: string;
+    toStage: string;
+    dealName: string;
+  } | null>(null);
+
+  const moveStage = useMoveDealStage(pipelineId);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -135,7 +195,20 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({ pipeline, isLoading, o
     })
   );
 
-  const stages = useMemo(() => PIPELINE_STAGES, []);
+  const stageList = useMemo(() => {
+    if (customStages && customStages.length > 0) {
+      return customStages.map((s) => ({
+        key: s.key,
+        name: s.name,
+        isLost: Boolean(s.isLost),
+      }));
+    }
+    return PIPELINE_STAGES.map((s) => ({
+      key: s,
+      name: STAGE_LABELS[s],
+      isLost: s === 'lost',
+    }));
+  }, [customStages]);
 
   const handleDragStart = (event: DragStartEvent) => {
     if (!canEdit) return;
@@ -154,21 +227,51 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({ pipeline, isLoading, o
     const overId = String(over.id);
     if (!overId.startsWith('stage-')) return;
 
-    const toStage = overId.replace('stage-', '') as (typeof PIPELINE_STAGES)[number];
+    const toStage = overId.replace('stage-', '');
     const deal = Object.values(pipeline).flat().find((d) => d._id === dealId);
     if (!deal || deal.stage === toStage) return;
 
+    // Check if target is a lost stage -> prompt modal
+    const targetStageDef = stageList.find((s) => s.key === toStage);
+    const isLost = toStage === 'lost' || targetStageDef?.isLost;
+
+    if (isLost) {
+      setLostModalData({
+        dealId,
+        fromStage: deal.stage,
+        toStage,
+        dealName: deal.dealName,
+      });
+      return;
+    }
+
     moveStage.mutate({ dealId, fromStage: deal.stage, toStage });
+  };
+
+  const handleConfirmLost = ({ lostReason, competitor }: { lostReason: string; competitor: string }) => {
+    if (!lostModalData) return;
+    moveStage.mutate(
+      {
+        dealId: lostModalData.dealId,
+        fromStage: lostModalData.fromStage,
+        toStage: lostModalData.toStage,
+        lostReason,
+        competitor,
+      },
+      {
+        onSettled: () => setLostModalData(null),
+      }
+    );
   };
 
   if (isLoading) {
     return (
       <div className="flex gap-4 overflow-hidden">
-        {stages.map((stage) => (
-          <div key={stage} className="w-64 flex-shrink-0 rounded-2xl border border-[#ECE0D6] p-3 space-y-2.5 animate-pulse">
+        {stageList.map((stg) => (
+          <div key={stg.key} className="w-68 flex-shrink-0 rounded-2xl border border-[#ECE0D6] p-3 space-y-2.5 animate-pulse">
             <div className="h-6 w-20 rounded-full bg-[#fff7ed]" />
             <div className="h-4 w-24 rounded bg-[#fff7ed]" />
-            <div className="h-20 rounded-xl bg-[#fff7ed]" />
+            <div className="h-24 rounded-xl bg-[#fff7ed]" />
           </div>
         ))}
       </div>
@@ -176,19 +279,36 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({ pipeline, isLoading, o
   }
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-4">
-        {stages.map((stage) => (
-          <KanbanColumn key={stage} stage={stage} deals={pipeline?.[stage] || []} canEdit={canEdit} />
-        ))}
-      </div>
+    <>
+      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {stageList.map((stg) => (
+            <KanbanColumn
+              key={stg.key}
+              stageKey={stg.key}
+              stageName={stg.name}
+              deals={pipeline?.[stg.key] || []}
+              canEdit={canEdit}
+              onDealClick={onDealClick}
+            />
+          ))}
+        </div>
 
-      <DragOverlay>
-        {activeDeal && <DealCard deal={activeDeal} dragging />}
-      </DragOverlay>
-    </DndContext>
+        <DragOverlay>
+          {activeDeal && <DealCard deal={activeDeal} dragging />}
+        </DragOverlay>
+      </DndContext>
+
+      {/* Lost Reason Modal Requirement */}
+      <LostReasonModal
+        isOpen={!!lostModalData}
+        dealName={lostModalData?.dealName}
+        onClose={() => setLostModalData(null)}
+        onConfirm={handleConfirmLost}
+        isSubmitting={moveStage.isPending}
+      />
+    </>
   );
 };
 
-// Re-export label map for consumers that render stage headers manually
 export { STAGE_LABELS };

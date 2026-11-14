@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const AiPythonClient = require('../aiPythonClient');
 const groqProvider = require('./providers/groqProvider');
 const geminiProvider = require('./providers/geminiProvider');
 const fallbackProvider = require('./providers/fallbackProvider');
@@ -45,6 +46,42 @@ class AiService {
       const settings = await RecruitmentSettings.findOne({ organizationId });
       if (settings && !settings.aiEnabled) {
         throw new Error('AI features are disabled for this organization.');
+      }
+    }
+
+    // 1.5. Standalone Python Microservice Delegation (Zero-Risk Rollback via AI_BACKEND=python)
+    if (AiPythonClient.isPythonBackend()) {
+      const endpointMap = {
+        linked_in_post: '/v1/recruitment/linkedin-post',
+        resume_parser: '/v1/recruitment/resume-parse',
+        match_scoring: '/v1/recruitment/candidate-match',
+        jd_generator: '/v1/recruitment/jd-synthesize',
+        multi_channel_post: '/v1/recruitment/social-posts',
+        interview_question_kit: '/v1/recruitment/interview-kit',
+        recruiter_copilot: '/v1/recruitment/copilot',
+      };
+      const endpoint = endpointMap[task];
+      if (endpoint) {
+        try {
+          const res = await AiPythonClient.call(endpoint, {
+            tenant: { organizationId, userId },
+            payload: input,
+          });
+          return {
+            output: res.data,
+            provider: res.meta?.provider || 'python_groq',
+            model: res.meta?.model || 'openai/gpt-oss-120b',
+            tokens: {
+              promptTokens: res.meta?.tokensIn || 0,
+              completionTokens: res.meta?.tokensOut || 0,
+              totalTokens: (res.meta?.tokensIn || 0) + (res.meta?.tokensOut || 0),
+            },
+            latencyMs: res.meta?.latencyMs || 0,
+            isFallback: Boolean(res.meta?.isFallback),
+          };
+        } catch (err) {
+          console.warn(`[AiService] Python AI call for "${task}" failed, falling back to legacy Node provider:`, err.message);
+        }
       }
     }
 

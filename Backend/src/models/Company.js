@@ -34,12 +34,68 @@ const companySchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    parentCompanyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Company',
+      default: null,
+      index: true,
+    },
+    domain: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    annualRevenue: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    employeesCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    healthScore: {
+      type: Number,
+      default: 100,
+      min: 0,
+      max: 100,
+    },
+    healthStatus: {
+      type: String,
+      enum: ['healthy', 'neutral', 'at_risk', 'critical'],
+      default: 'healthy',
+      index: true,
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    customFields: {
+      type: Map,
+      of: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
-// Case-insensitive duplicate lookup within a tenant (used by lead conversion)
-companySchema.index({ organizationId: 1, name: 1 });
-companySchema.index({ organizationId: 1, createdAt: -1 });
+// Indexes
+companySchema.index({ organizationId: 1, isDeleted: 1, name: 1 });
+companySchema.index({ organizationId: 1, isDeleted: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Company', companySchema);

@@ -54,23 +54,27 @@ const requireModuleAccess = (moduleName, action) => {
         const role = req.user.role;
         if (role === ROLES.ADMIN) {
           enabled = true;
-          actions = ['view', 'create', 'edit', 'delete', 'approve'];
+          actions = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'];
         } else if (role === ROLES.MANAGER) {
           const isCore = ['crm', 'hrms', 'recruitment', 'expenses', 'inventory', 'analytics'].includes(moduleName);
           enabled = isCore;
-          actions = isCore ? ['view', 'create', 'edit', 'approve'] : [];
+          actions = isCore
+            ? moduleName === 'crm'
+              ? ['view', 'create', 'edit', 'approve', 'export', 'manage_settings']
+              : ['view', 'create', 'edit', 'approve', 'export']
+            : [];
         } else if (role === ROLES.HR) {
           enabled = moduleName === 'hrms' || moduleName === 'recruitment';
-          actions = enabled ? ['view', 'create', 'edit', 'approve'] : [];
+          actions = enabled ? ['view', 'create', 'edit', 'approve', 'export'] : [];
         } else if (role === ROLES.RECRUITER) {
           enabled = moduleName === 'recruitment';
-          actions = enabled ? ['view', 'create', 'edit'] : [];
+          actions = enabled ? ['view', 'create', 'edit', 'export'] : [];
         } else if (role === ROLES.SALES) {
           // Kept in sync with permissionController.getDefaultActions
           enabled = moduleName === 'crm' || moduleName === 'analytics';
           actions =
             moduleName === 'crm'
-              ? ['view', 'create', 'edit']
+              ? ['view', 'create', 'edit', 'export']
               : moduleName === 'analytics'
                 ? ['view']
                 : [];

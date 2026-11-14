@@ -13,13 +13,13 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
-  Lock,
   ArrowRight,
+  Search,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../lib/apiClient';
-import { ROLE_LABELS, ROLE_COLORS, type Role, type User } from '../types/user';
+import { ROLE_LABELS, ROLE_COLORS, type Role } from '../types/user';
 
 interface CreatedUserItem {
   id: string;
@@ -76,7 +76,6 @@ export const AccountCreatorPage: React.FC = () => {
   const {
     data: accountsData,
     isLoading: isAccountsLoading,
-    refetch: refetchAccounts,
   } = useQuery<{ users: CreatedUserItem[] }>({
     queryKey: ['users'],
     queryFn: async () => {
@@ -97,7 +96,7 @@ export const AccountCreatorPage: React.FC = () => {
       const res = await apiClient.post('/users', payload);
       return res.data;
     },
-    onSuccess: (data: any) => {
+    onSuccess: () => {
       const roleName = ROLE_LABELS[selectedRole] || selectedRole;
       toast.success(`Account for "${fullName}" (${roleName}) created successfully.`);
 
@@ -162,39 +161,39 @@ export const AccountCreatorPage: React.FC = () => {
   });
 
   return (
-    <div className="account-creator-page px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] mx-auto space-y-8">
+    <div className="account-creator-page px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] mx-auto space-y-6">
       {/* ── Page Header ── */}
       <motion.div
-        initial={{ opacity: 0, y: -16 }}
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800/80 pb-6"
+        transition={{ duration: 0.3 }}
+        className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-200/90 pb-6"
       >
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-[#ea580c] text-xs font-semibold">
               <UserPlus className="w-3.5 h-3.5" />
               Account Provisioning Hub
             </span>
 
             {isSuperAdminOrAdmin ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
-                <ShieldCheck className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
                 Super Admin Mode (All Roles)
               </span>
             ) : isHR ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium">
-                <Users className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                <Users className="w-3.5 h-3.5 text-rose-600" />
                 HR Mode (Employee, Intern & Recruiter)
               </span>
             ) : null}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight flex items-center gap-3">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
             Account Creator
           </h1>
 
-          <p className="text-sm text-slate-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
             {isSuperAdminOrAdmin
               ? 'Provision new user accounts for any department role. Roles created here immediately become configurable in your Permissions matrix.'
               : 'Provision team accounts for roles under Human Resources (Employees, Interns, Recruiters).'}
@@ -205,69 +204,67 @@ export const AccountCreatorPage: React.FC = () => {
         {user?.role === 'super_admin' && (
           <Link
             to="/dashboard/permissions"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-semibold transition-all shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 text-xs font-semibold transition-all shadow-xs"
           >
             <ShieldCheck className="w-4 h-4 text-[#f0512f]" />
-            Manage Permissions Matrix
-            <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+            <span>Manage Permissions Matrix</span>
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
           </Link>
         )}
       </motion.div>
 
       {/* ── Main Content Grid: Form (Left) & Accounts Roster (Right) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ── Left Column: Provisioning Form (5 cols on lg) ── */}
         <motion.div
-          initial={{ opacity: 0, x: -16 }}
+          initial={{ opacity: 0, x: -12 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="account-creator-form lg:col-span-5 bg-white border border-[#ece0d6] rounded-2xl p-6 sm:p-7 shadow-xl relative overflow-hidden"
+          transition={{ duration: 0.3, delay: 0.05 }}
+          className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs relative"
         >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-800/80">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+            <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#f0512f]">
               <UserPlus className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">Create New Account</h2>
-              <p className="text-xs text-slate-400">Enter user details and assign an organizational role.</p>
+              <h2 className="text-base font-bold text-slate-900">Create New Account</h2>
+              <p className="text-xs text-slate-500">Enter user details and assign an organizational role.</p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Full Name */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Full Name <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Full Name <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <UserIcon className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   placeholder="e.g. Alex Morgan"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                  className="w-full bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#f0512f] focus:ring-2 focus:ring-[#f0512f]/10 transition-all font-medium"
                 />
               </div>
             </div>
 
             {/* Email Address */}
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Email Address <span className="text-rose-400">*</span>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Email Address <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   required
                   placeholder="alex.morgan@company.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                  className="w-full bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#f0512f] focus:ring-2 focus:ring-[#f0512f]/10 transition-all font-medium"
                 />
               </div>
             </div>
@@ -275,11 +272,11 @@ export const AccountCreatorPage: React.FC = () => {
             {/* Role Selection */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Select Role <span className="text-rose-400">*</span>
+                <label className="text-xs font-semibold text-slate-700">
+                  Select Role <span className="text-rose-500">*</span>
                 </label>
-                <span className="text-[11px] text-slate-500">
-                  {allowedRoles.length} {allowedRoles.length === 1 ? 'role option' : 'role options'}
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {allowedRoles.length} role options
                 </span>
               </div>
 
@@ -287,22 +284,23 @@ export const AccountCreatorPage: React.FC = () => {
                 {allowedRoles.map((roleKey) => {
                   const isSelected = selectedRole === roleKey;
                   const label = ROLE_LABELS[roleKey] || roleKey;
-                  const colorClass = ROLE_COLORS[roleKey] || 'text-slate-300 bg-slate-800 border-slate-700';
+                  const colorClass = ROLE_COLORS[roleKey] || 'text-slate-700 bg-slate-100 border-slate-200';
 
                   return (
                     <button
                       key={roleKey}
                       type="button"
                       onClick={() => setSelectedRole(roleKey)}
-                      className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all ${isSelected
-                          ? 'account-role-option-selected border-indigo-500 bg-indigo-500/10 shadow-[0_0_12px_rgba(99,102,241,0.15)] ring-1 ring-indigo-500'
-                          : 'border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 hover:border-slate-700'
-                        }`}
+                      className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-[#f0512f] bg-orange-50/60 shadow-xs ring-1 ring-[#f0512f]/20'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300'
+                      }`}
                     >
                       <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold border mb-1 ${colorClass}`}>
                         {label}
                       </span>
-                      <span className="text-[11px] text-slate-400 capitalize truncate w-full">
+                      <span className={`text-[11px] font-medium capitalize truncate w-full ${isSelected ? 'text-[#ea580c] font-semibold' : 'text-slate-500'}`}>
                         {roleKey.replace('_', ' ')}
                       </span>
                     </button>
@@ -320,13 +318,13 @@ export const AccountCreatorPage: React.FC = () => {
             {/* Password Field & Generator */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-medium text-slate-300">
-                  Initial Password <span className="text-rose-400">*</span>
+                <label className="text-xs font-semibold text-slate-700">
+                  Initial Password <span className="text-rose-500">*</span>
                 </label>
                 <button
                   type="button"
                   onClick={handleGeneratePassword}
-                  className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#ea580c] hover:text-[#c2410c] transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
                   Auto-generate
@@ -334,24 +332,24 @@ export const AccountCreatorPage: React.FC = () => {
               </div>
 
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
                   placeholder="Min 8 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all font-mono"
+                  className="w-full bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#f0512f] focus:ring-2 focus:ring-[#f0512f]/10 transition-all font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-400 mt-1">
                 The user can use this password to sign in to their dashboard.
               </p>
             </div>
@@ -361,7 +359,7 @@ export const AccountCreatorPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-lg shadow-indigo-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white bg-[#f0512f] hover:bg-[#ea580c] shadow-xs hover:shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {createMutation.isPending ? (
                   <>
@@ -381,62 +379,65 @@ export const AccountCreatorPage: React.FC = () => {
 
         {/* ── Right Column: Existing Accounts Roster (7 cols on lg) ── */}
         <motion.div
-          initial={{ opacity: 0, x: 16 }}
+          initial={{ opacity: 0, x: 12 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-          className="account-creator-roster lg:col-span-7 bg-[#fbf0e7] border border-[#ece0d6] rounded-2xl p-6 sm:p-7 shadow-xl"
+          transition={{ duration: 0.3, delay: 0.1 }}
+          className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-xs"
         >
           {/* Section Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-800/80">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-slate-100">
             <div>
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-base font-semibold text-white">Organization Accounts Roster</h3>
+                <div className="w-8 h-8 rounded-lg bg-orange-50 text-[#f0512f] flex items-center justify-center">
+                  <Users className="w-4 h-4" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">Organization Accounts Roster</h3>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Active user accounts registered in your workspace.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-700">
                 Total: {accountsData?.users?.length ?? 0}
               </span>
             </div>
           </div>
 
           {/* Search filter */}
-          <div className="my-4">
+          <div className="my-4 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search by name, email, or role..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+              className="w-full bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#f0512f] focus:ring-2 focus:ring-[#f0512f]/10 transition-all"
             />
           </div>
 
           {/* Accounts List */}
           {isAccountsLoading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-3">
-              <div className="w-6 h-6 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+              <div className="w-6 h-6 border-2 border-[#f0512f]/30 border-t-[#f0512f] rounded-full animate-spin" />
               <p className="text-xs text-slate-400">Loading organization accounts...</p>
             </div>
           ) : filteredAccounts.length === 0 ? (
-            <div className="py-14 text-center border border-dashed border-slate-800 rounded-xl my-4">
-              <Users className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-              <p className="text-xs font-semibold text-slate-300">No accounts found</p>
-              <p className="text-[11px] text-slate-500 mt-1">
+            <div className="py-14 text-center border border-dashed border-slate-200 rounded-xl my-4">
+              <Users className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+              <p className="text-xs font-semibold text-slate-800">No accounts found</p>
+              <p className="text-[11px] text-slate-400 mt-1">
                 {searchTerm
                   ? `No accounts matched "${searchTerm}". Try a different filter.`
                   : 'No team members added yet. Use the form to create your first account!'}
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-800/60 max-h-[520px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent pr-1">
+            <div className="divide-y divide-slate-100 max-h-[520px] overflow-y-auto pr-1">
               {filteredAccounts.map((acc) => {
                 const label = ROLE_LABELS[acc.role] || acc.role;
-                const colorClass = ROLE_COLORS[acc.role] || 'text-slate-300 bg-slate-800 border-slate-700';
+                const colorClass = ROLE_COLORS[acc.role] || 'text-slate-700 bg-slate-100 border-slate-200';
                 const initials = acc.fullName
                   .split(' ')
                   .map((n) => n[0])
@@ -447,15 +448,15 @@ export const AccountCreatorPage: React.FC = () => {
                 return (
                   <div
                     key={acc.id}
-                    className="py-3.5 flex items-center justify-between gap-3 hover:bg-slate-900/40 px-3 rounded-xl transition-colors"
+                    className="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 px-3 rounded-xl transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700/60 flex items-center justify-center text-xs font-semibold text-slate-300 flex-shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-100 to-amber-100 border border-orange-200/80 flex items-center justify-center text-xs font-bold text-[#ea580c] flex-shrink-0 shadow-2xs">
                         {initials || 'U'}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-white truncate">{acc.fullName}</p>
-                        <p className="text-[11px] text-slate-400 truncate">{acc.email}</p>
+                        <p className="text-xs font-semibold text-slate-900 truncate">{acc.fullName}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{acc.email}</p>
                       </div>
                     </div>
 
@@ -463,7 +464,7 @@ export const AccountCreatorPage: React.FC = () => {
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${colorClass}`}>
                         {label}
                       </span>
-                      <span className="text-[10px] text-slate-500 font-mono hidden sm:inline-block">
+                      <span className="text-[10px] text-slate-400 font-medium hidden sm:inline-block">
                         {new Date(acc.createdAt).toLocaleDateString()}
                       </span>
                     </div>
@@ -474,11 +475,11 @@ export const AccountCreatorPage: React.FC = () => {
           )}
 
           {/* Info callout */}
-          <div className="mt-5 p-3.5 rounded-xl bg-indigo-500/5 border border-indigo-500/15 flex items-center gap-3">
-            <Sparkles className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-            <p className="text-[11px] text-slate-300 leading-relaxed">
+          <div className="mt-5 p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/80 flex items-center gap-3">
+            <Sparkles className="w-4 h-4 text-[#ea580c] flex-shrink-0" />
+            <p className="text-xs text-orange-950 leading-relaxed">
               Whenever an account with a new role is provisioned, that role is automatically enabled in the{' '}
-              <span className="text-indigo-300 font-medium">Manage Permissions matrix</span> for Super Admin customization.
+              <span className="text-[#ea580c] font-bold">Manage Permissions matrix</span> for Super Admin customization.
             </p>
           </div>
         </motion.div>

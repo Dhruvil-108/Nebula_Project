@@ -386,6 +386,34 @@
   color: var(--pl-text-primary);
 }
 
+/* CRM surfaces use the same opaque light theme as the authenticated shell. */
+.authenticated-shell > div > main .crm-page {
+  color: var(--pl-text-primary);
+}
+
+.authenticated-shell > div > main .crm-page select:not(.native-dark-select) {
+  border-color: var(--pl-border) !important;
+  background-color: var(--pl-surface) !important;
+  color: var(--pl-text-primary) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.authenticated-shell > div > main .crm-page select:not(.native-dark-select):hover {
+  background-color: var(--pl-card-hover) !important;
+  border-color: var(--pl-brand-border) !important;
+}
+
+.authenticated-shell > div > main .crm-page select:not(.native-dark-select):focus {
+  background-color: var(--pl-surface) !important;
+  border-color: var(--pl-brand) !important;
+  box-shadow: 0 0 0 3px var(--pl-brand-soft) !important;
+}
+
+.authenticated-shell > div > main .crm-page [class~="bg-white"] {
+  background-color: var(--pl-card) !important;
+  opacity: 1;
+}
+
 /* Profile hero */
 .authenticated-shell .post-login-profile-hero [class*="bg-slate-"] {
   background-color: rgba(17,24,39,0.55) !important;
@@ -401,79 +429,9 @@
 .authenticated-shell .post-login-profile-hero .text-slate-600 { color: #aab6c5 !important; }
 
 /* Account creator */
-.authenticated-shell .account-creator-form {
-  background-color: var(--pl-card) !important;
-  border-color: var(--pl-border) !important;
+.authenticated-shell .account-creator-page {
   color: var(--pl-text-primary);
 }
-.authenticated-shell .account-creator-form > .absolute { display: none !important; }
-.authenticated-shell .account-creator-form [class*="text-white"],
-.authenticated-shell .account-creator-form [class*="text-slate-200"],
-.authenticated-shell .account-creator-form [class*="text-slate-300"] { color: var(--pl-text-primary) !important; }
-.authenticated-shell .account-creator-form [class*="text-slate-400"] { color: var(--pl-text-secondary) !important; }
-.authenticated-shell .account-creator-form [class*="text-slate-500"] { color: var(--pl-text-muted) !important; }
-.authenticated-shell .account-creator-page [class*="bg-indigo-"] { background-color: var(--pl-brand-soft) !important; }
-.authenticated-shell .account-creator-form [class*="border-slate-"] { border-color: var(--pl-border) !important; }
-.authenticated-shell .account-creator-form input {
-  background-color: var(--pl-surface) !important;
-  border-color: var(--pl-border-strong) !important;
-  color: var(--pl-text-primary) !important;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-.authenticated-shell .account-creator-form input::placeholder { color: var(--pl-text-faint) !important; }
-.authenticated-shell .account-creator-form input:focus {
-  border-color: var(--pl-brand) !important;
-  box-shadow: 0 0 0 3px var(--pl-brand-soft) !important;
-  --tw-ring-color: transparent !important;
-}
-.authenticated-shell .account-creator-form button[type="submit"] {
-  background: linear-gradient(135deg, var(--pl-brand) 0%, var(--pl-brand-dark) 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(249,115,22,0.3) !important;
-  transition: all 0.2s ease !important;
-}
-.authenticated-shell .account-creator-form button[type="submit"]:hover {
-  background: linear-gradient(135deg, var(--pl-brand-dark) 0%, #c2410c 100%) !important;
-  box-shadow: 0 4px 14px rgba(249,115,22,0.35) !important;
-  transform: translateY(-1px) !important;
-}
-.authenticated-shell .account-creator-form [class*="bg-indigo-"] { background-color: var(--pl-brand-soft) !important; }
-.authenticated-shell .account-creator-page [class*="text-indigo-"] { color: var(--pl-brand) !important; }
-.authenticated-shell .account-creator-form [class*="border-indigo-"] { border-color: var(--pl-brand) !important; }
-.authenticated-shell .account-creator-page [class*="border-indigo-"] { border-color: var(--pl-brand) !important; }
-.authenticated-shell .account-creator-form [class*="ring-indigo-"] { --tw-ring-color: var(--pl-brand) !important; }
-.authenticated-shell .account-creator-form .account-role-option-selected {
-  background: linear-gradient(135deg, var(--pl-brand) 0%, var(--pl-brand-dark) 100%) !important;
-  border-color: var(--pl-brand) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(249,115,22,0.28) !important;
-}
-.authenticated-shell .account-creator-form .account-role-option-selected > span:last-child { color: #ffffff !important; }
-
-.authenticated-shell .account-creator-roster {
-  background-color: var(--pl-card) !important;
-  border-color: var(--pl-border) !important;
-  color: var(--pl-text-primary);
-}
-.authenticated-shell .account-creator-roster [class*="text-white"],
-.authenticated-shell .account-creator-roster [class*="text-slate-200"],
-.authenticated-shell .account-creator-roster [class*="text-slate-300"] { color: var(--pl-text-primary) !important; }
-.authenticated-shell .account-creator-roster [class*="text-slate-400"] { color: var(--pl-text-secondary) !important; }
-.authenticated-shell .account-creator-roster [class*="text-slate-500"],
-.authenticated-shell .account-creator-roster [class*="text-slate-600"] { color: var(--pl-text-muted) !important; }
-.authenticated-shell .account-creator-roster [class*="border-slate-"] { border-color: var(--pl-border) !important; }
-.authenticated-shell .account-creator-roster input {
-  background-color: var(--pl-surface) !important;
-  border-color: var(--pl-border-strong) !important;
-  color: var(--pl-text-primary) !important;
-}
-.authenticated-shell .account-creator-roster input::placeholder { color: var(--pl-text-faint) !important; }
-.authenticated-shell .account-creator-roster input:focus {
-  border-color: var(--pl-brand) !important;
-  box-shadow: 0 0 0 3px var(--pl-brand-soft) !important;
-  --tw-ring-color: transparent !important;
-}
-.authenticated-shell .account-creator-roster [class*="bg-indigo-"] { background-color: var(--pl-brand-soft) !important; }
 
 /* CRM */
 .authenticated-shell .crm-submodule-page select {
@@ -878,6 +836,29 @@ html { scroll-behavior: smooth; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(249,115,22,0.55); }
+
+/* High-contrast ergonomic scrollbar for Permissions Matrix */
+.permissions-grid::-webkit-scrollbar,
+.permissions-grid-top-scrollbar::-webkit-scrollbar {
+  height: 12px;
+}
+.permissions-grid::-webkit-scrollbar-track,
+.permissions-grid-top-scrollbar::-webkit-scrollbar-track {
+  background: #fbf5f0;
+  border-radius: 8px;
+  border: 1px solid #fed7aa;
+}
+.permissions-grid::-webkit-scrollbar-thumb,
+.permissions-grid-top-scrollbar::-webkit-scrollbar-thumb {
+  background: #f97316;
+  border-radius: 8px;
+  border: 2px solid #fbf5f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.permissions-grid::-webkit-scrollbar-thumb:hover,
+.permissions-grid-top-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #ea580c;
+}
 
 /* Focus rings */
 .authenticated-shell *:focus-visible {

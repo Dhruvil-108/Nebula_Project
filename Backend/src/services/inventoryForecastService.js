@@ -5,6 +5,7 @@ const Supplier = require('../models/Supplier');
 const PurchaseRequisition = require('../models/PurchaseRequisition');
 const AiRun = require('../models/AiRun');
 const counterService = require('./counterService');
+const AiPythonClient = require('./aiPythonClient');
 const { roundMoney } = require('../utils/money');
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
@@ -51,6 +52,72 @@ class InventoryForecastService {
         });
       });
     }
+
+    if (AiPythonClient.isPythonBackend()) {
+      try {
+        const consumptionSeries = ledgerEntries.map((l) => ({ quantity: l.quantity, date: l.createdAt }));
+        const pyRes = await AiPythonClient.call('/v1/inventory/demand-forecast', {
+          tenant: { organizationId, userId },
+          payload: {
+            itemId: String(item._id),
+            onHandStock: item.currentStock || 0,
+            consumptionSeries,
+            leadTimeDays: item.leadTimeDays || 7,
+            lookbackDays,
+            forecastDays: 30,
+            standardCost: item.standardCost || 0,
+          },
+        });
+        const pyData = pyRes.data;
+        const netBufferDays = Math.max(0, pyData.daysOfSupply - (item.leadTimeDays || 7));
+        const suggestedReorderDate = new Date(Date.now() + netBufferDays * 24 * 60 * 60 * 1000);
+        const stockoutProjectedDate = pyData.dailyRunRate > 0
+          ? new Date(Date.now() + pyData.daysOfSupply * 24 * 60 * 60 * 1000)
+          : null;
+
+        let supplier = null;
+        const prefSupplierId = item.preferredSupplierId || item.preferredSupplier;
+        if (prefSupplierId) {
+          supplier = await Supplier.findOne({ _id: prefSupplierId, organizationId });
+        }
+
+        return {
+          item: {
+            _id: item._id,
+            sku: item.sku,
+            name: item.name,
+            currentStock: item.currentStock,
+            reorderLevel: item.reorderLevel,
+            safetyStock: item.safetyStock,
+            unitOfMeasure: item.unitOfMeasure,
+            standardCost: item.standardCost || 0,
+            preferredSupplier: supplier ? { _id: supplier._id, name: supplier.name, leadTimeDays: supplier.leadTimeDays } : null,
+          },
+          metrics: {
+            lookbackDays,
+            totalConsumed,
+            dailyRunRate: pyData.dailyRunRate,
+            weeklyVelocity: pyData.weeklyVelocity,
+            monthlyVelocity: pyData.monthlyVelocity,
+            daysOfSupply: pyData.daysOfSupply,
+            suggestedReorderDate: suggestedReorderDate.toISOString(),
+            stockoutProjectedDate: stockoutProjectedDate ? stockoutProjectedDate.toISOString() : null,
+            recommendedOrderQty: pyData.reorderQuantity,
+            urgency: pyData.isStockoutRisk ? 'critical' : (pyData.daysOfSupply <= 30 ? 'high' : 'normal'),
+            estimatedReorderCost: roundMoney(pyData.reorderQuantity * (item.standardCost || 0)),
+          },
+          forecastPoints: pyData.forecastPoints || [],
+          aiRecommendation: {
+            explanation: pyData.recommendedAction,
+            confidence: pyRes.meta?.isFallback ? 0.70 : 0.95,
+            suggestedAction: pyData.isStockoutRisk ? 'create_purchase_requisition' : 'monitor',
+          },
+        };
+      } catch (err) {
+        console.warn('[inventoryForecastService] Python AI forecast failed, falling back to legacy Node logic:', err.message);
+      }
+    }
+
     const dailyRunRate = lookbackDays > 0 ? totalConsumed / lookbackDays : 0;
     const weeklyVelocity = dailyRunRate * 7;
     const monthlyVelocity = dailyRunRate * 30;

@@ -10,6 +10,11 @@ export type PermissionRole =
   | 'sales'
   | 'finance'
   | 'inventory_manager'
+  | 'inventory_admin'
+  | 'warehouse_manager'
+  | 'storekeeper'
+  | 'procurement_officer'
+  | 'auditor'
   | 'employee'
   | 'intern';
 
@@ -27,7 +32,7 @@ export type PermissionModule =
   | 'analytics'
   | 'settings';
 
-export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'approve';
+export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'approve' | 'export' | 'manage_settings';
 
 export interface PermissionCatalog {
   modules: PermissionModule[];
@@ -153,4 +158,6 @@ export const ACTION_METADATA: Record<
   edit: { label: 'Edit', description: 'Can modify existing records', shortcut: 'E' },
   delete: { label: 'Delete', description: 'Can permanently remove records', shortcut: 'D' },
   approve: { label: 'Approve', description: 'Can approve workflows & claims', shortcut: 'A' },
+  export: { label: 'Export', description: 'Can export module data to CSV/Excel', shortcut: 'X' },
+  manage_settings: { label: 'Settings', description: 'Can manage pipeline and module settings', shortcut: 'S' },
 };

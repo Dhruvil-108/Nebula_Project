@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Search, Menu, X, Sparkles } from 'lucide-react';
+import { Search, Menu, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { ProfileAvatar } from '../profile/ProfileAvatar';
+import { CrmNotificationBell } from '../crm/CrmNotificationBell';
 
 interface TopBarProps {
   mobileOpen: boolean;
@@ -21,9 +21,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const { organization, user } = useAuth();
   const navigate = useNavigate();
-  const [notifOpen, setNotifOpen] = useState(false);
 
-  const notifCount = 0;
 
   return (
     <header
@@ -103,58 +101,8 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Notifications */}
-      <div className="relative">
-        <button
-          onClick={() => setNotifOpen((o) => !o)}
-          className="relative w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-150 focus-visible:outline-none"
-          style={{ color: 'var(--pl-text-muted)' }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--pl-brand-xlight)'; e.currentTarget.style.color = 'var(--pl-text-primary)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--pl-text-muted)'; }}
-          aria-label={`Notifications${notifCount > 0 ? ` (${notifCount} unread)` : ''}`}
-        >
-          <Bell className="w-4 h-4" />
-          {notifCount > 0 && (
-            <motion.span
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full border border-white"
-              style={{ background: 'var(--pl-brand)' }}
-            />
-          )}
-        </button>
+      <CrmNotificationBell />
 
-        <AnimatePresence>
-          {notifOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute right-0 mt-2 w-80 rounded-2xl overflow-hidden z-50"
-              style={{
-                background: 'var(--pl-surface)',
-                border: '1px solid var(--pl-border)',
-                boxShadow: '0 4px 6px -1px rgba(0,0,0,0.07), 0 20px 40px -12px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,0,0.03)',
-              }}
-            >
-              <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: '1px solid var(--pl-border)' }}>
-                <span className="text-sm font-semibold" style={{ color: 'var(--pl-text-primary)' }}>Notifications</span>
-                <span className="pl-badge-brand">0 new</span>
-              </div>
-              <div className="p-8 text-center">
-                <div
-                  className="w-10 h-10 rounded-xl mx-auto mb-3 flex items-center justify-center"
-                  style={{ background: 'var(--pl-canvas)', border: '1px solid var(--pl-border)' }}
-                >
-                  <Sparkles className="w-4 h-4" style={{ color: 'var(--pl-brand)' }} />
-                </div>
-                <p className="text-xs font-medium" style={{ color: 'var(--pl-text-muted)' }}>All caught up!</p>
-                <p className="text-[11px] mt-0.5" style={{ color: 'var(--pl-text-faint)' }}>No new notifications</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
 
       {/* Profile avatar */}
       {user && (
@@ -174,6 +122,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             textClass="text-xs"
             accentColor="#f97316"
             editable={false}
+            roundedClass="rounded-lg"
           />
         </button>
       )}

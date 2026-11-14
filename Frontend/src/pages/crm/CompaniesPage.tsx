@@ -12,11 +12,14 @@ import {
   X,
   Users,
   Handshake,
+  Eye,
+  Sparkles,
 } from 'lucide-react';
 import { useCompanies, useCreateCompany, useDeleteCompany, useCompany } from '../../hooks/useCrm';
 import { Drawer } from '../../components/crm/Drawer';
 import { InfoTile } from '../../components/crm/InfoTile';
 import { StagePill } from '../../components/crm/StagePill';
+import { Account360Drawer } from '../../components/crm/Account360Drawer';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
 import type { Company } from '../../types/crm';
 
@@ -30,6 +33,7 @@ export const CompaniesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+  const [account360CompanyId, setAccount360CompanyId] = useState<string | null>(null);
   const [form, setForm] = useState(initialForm);
 
   const { data: companies, isLoading } = useCompanies({ search: search || undefined });
@@ -182,17 +186,28 @@ export const CompaniesPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-                      {canDelete && (
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => deleteMutation.mutate(c._id)}
-                          disabled={deleteMutation.isPending}
-                          className="p-1.5 rounded-lg text-[#6B6B6B] hover:text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors disabled:opacity-50"
-                          title="Delete company"
+                          onClick={() => setAccount360CompanyId(c._id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#f97316] hover:bg-[#fff7ed] border border-[#f97316]/25 transition-colors"
+                          title="View Account 360"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>360°</span>
                         </button>
-                      )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => deleteMutation.mutate(c._id)}
+                            disabled={deleteMutation.isPending}
+                            className="p-1.5 rounded-lg text-[#6B6B6B] hover:text-[#DC2626] hover:bg-[#DC2626]/10 transition-colors disabled:opacity-50"
+                            title="Delete company"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </motion.tr>
                 ))
@@ -374,6 +389,12 @@ export const CompaniesPage: React.FC = () => {
           </div>
         )}
       </Drawer>
+
+      {/* Account 360 Full Drawer */}
+      <Account360Drawer
+        companyId={account360CompanyId}
+        onClose={() => setAccount360CompanyId(null)}
+      />
     </div>
   );
 };

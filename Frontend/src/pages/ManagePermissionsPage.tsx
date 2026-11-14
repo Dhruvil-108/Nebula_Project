@@ -116,7 +116,9 @@ export const ManagePermissionsPage: React.FC = () => {
         const nextActions =
           enabled && current.actions.length === 0
             ? (['view'] as PermissionAction[])
-            : current.actions;
+            : enabled
+            ? current.actions
+            : [];
 
         return {
           ...prev,
@@ -140,19 +142,24 @@ export const ManagePermissionsPage: React.FC = () => {
     ) => {
       const key = `${role}-${module}`;
       setStagedGrid((prev) => {
-        const current = prev[key] || { role, module, enabled: true, actions: [] };
+        const current = prev[key] || { role, module, enabled: false, actions: [] };
         const currentActions = new Set(current.actions);
         if (active) {
           currentActions.add(action);
         } else {
           currentActions.delete(action);
         }
+        const nextActions = Array.from(currentActions) as PermissionAction[];
+        // If an action is activated, auto-enable module!
+        // If all actions removed, turn off enabled
+        const nextEnabled = active ? true : nextActions.length > 0;
 
         return {
           ...prev,
           [key]: {
             ...current,
-            actions: Array.from(currentActions) as PermissionAction[],
+            enabled: nextEnabled,
+            actions: nextActions,
           },
         };
       });
@@ -247,7 +254,7 @@ export const ManagePermissionsPage: React.FC = () => {
   }
 
   return (
-    <div className="permissions-page px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] mx-auto space-y-6 select-none">
+    <div className="permissions-page px-4 sm:px-6 lg:px-8 py-6 max-w-[1850px] w-full mx-auto space-y-6 select-none">
       {/* ── Page Header ── */}
       <motion.div
         initial={{ opacity: 0, y: -16 }}
@@ -295,6 +302,28 @@ export const ManagePermissionsPage: React.FC = () => {
             />
           </div>
 
+          {/* Top Save Changes Button */}
+          {dirtyCells.size > 0 && (
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={updateMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-600 shadow-md shadow-orange-500/20 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {updateMutation.isPending ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Save Changes ({dirtyCells.size})
+                </>
+              )}
+            </button>
+          )}
+
           {/* Reset Staged Button */}
           {dirtyCells.size > 0 && (
             <button
@@ -304,7 +333,7 @@ export const ManagePermissionsPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#1a1a1a] hover:bg-[#fbf0e7] bg-white border border-[#ece0d6] transition-all shadow-xs cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#6b6b6b]" />
-              Discard changes ({dirtyCells.size})
+              Discard
             </button>
           )}
 

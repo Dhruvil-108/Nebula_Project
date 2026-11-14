@@ -197,6 +197,97 @@ const getMyProfile = async (req, res) => {
   }
 };
 
+/**
+ * PATCH /api/v1/users/me/profile
+ * Updates personal and/or organization profile details.
+ */
+const updateMyProfile = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const orgId = req.organizationId;
+    const { user: userUpdates, organization: orgUpdates } = req.body;
+
+    const userObj = await User.findById(userId);
+    if (!userObj) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    if (userUpdates) {
+      if (userUpdates.fullName && userUpdates.fullName.trim()) {
+        userObj.fullName = userUpdates.fullName.trim();
+      }
+      if (userUpdates.email && userUpdates.email.trim()) {
+        const normalizedEmail = userUpdates.email.toLowerCase().trim();
+        if (normalizedEmail !== userObj.email) {
+          const emailExists = await User.findOne({ email: normalizedEmail, _id: { $ne: userId } });
+          if (emailExists) {
+            return res.status(409).json({ error: `Email "${normalizedEmail}" is already in use.` });
+          }
+          userObj.email = normalizedEmail;
+        }
+      }
+      if (userUpdates.status && ['active', 'invited', 'disabled'].includes(userUpdates.status)) {
+        userObj.status = userUpdates.status;
+      }
+      if (userUpdates.role && [ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(req.user.role)) {
+        userObj.role = userUpdates.role;
+      }
+      await userObj.save();
+    }
+
+    if (orgUpdates && orgId) {
+      const orgObj = await Organization.findById(orgId);
+      if (orgObj) {
+        if (orgUpdates.name && orgUpdates.name.trim()) {
+          orgObj.name = orgUpdates.name.trim();
+        }
+        if (orgUpdates.timezone && orgUpdates.timezone.trim()) {
+          orgObj.timezone = orgUpdates.timezone.trim();
+        }
+        if (orgUpdates.shiftStartTime && orgUpdates.shiftStartTime.trim()) {
+          orgObj.shiftStartTime = orgUpdates.shiftStartTime.trim();
+        }
+        if (orgUpdates.industry !== undefined) {
+          orgObj.industry = orgUpdates.industry?.trim() || null;
+        }
+        if (orgUpdates.companySize !== undefined) {
+          orgObj.companySize = orgUpdates.companySize || null;
+        }
+        await orgObj.save();
+      }
+    }
+
+    return res.status(200).json({
+      message: 'Profile updated successfully.',
+      user: {
+        id: userObj._id.toString(),
+        fullName: userObj.fullName,
+        email: userObj.email,
+        role: userObj.role,
+        status: userObj.status,
+      },
+    });
+  } catch (err) {
+    console.error('[updateMyProfile] Error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to update profile.' });
+  }
+};
+
+/**
+ * DELETE /api/v1/users/me/profile
+ * Soft-deletes / disables the current user profile.
+ */
+const deleteMyProfile = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    await User.findByIdAndUpdate(userId, { status: 'disabled' });
+    return res.status(200).json({ message: 'Profile deleted successfully.' });
+  } catch (err) {
+    console.error('[deleteMyProfile] Error:', err);
+    return res.status(500).json({ error: 'Failed to delete profile.' });
+  }
+};
+
 // ─────────────────────────────────────────────────────────
 // GET /api/v1/users
 // ─────────────────────────────────────────────────────────
@@ -338,6 +429,8 @@ const createUser = async (req, res) => {
 module.exports = {
   getMe,
   getMyProfile,
+  updateMyProfile,
+  deleteMyProfile,
   getUsers,
   createUser,
 };

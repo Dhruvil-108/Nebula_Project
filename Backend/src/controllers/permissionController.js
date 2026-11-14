@@ -6,34 +6,39 @@ const { Permission, VALID_ROLES, VALID_MODULES, VALID_ACTIONS } = require('../mo
  */
 function getDefaultActions(role, module) {
   if (role === 'admin') {
-    return { enabled: true, actions: ['view', 'create', 'edit', 'delete', 'approve'] };
+    return { enabled: true, actions: ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'] };
   }
 
   if (role === 'manager') {
     const isCore = ['crm', 'hrms', 'recruitment', 'expenses', 'inventory', 'analytics'].includes(module);
+    const actions = isCore
+      ? module === 'crm'
+        ? ['view', 'create', 'edit', 'approve', 'export', 'manage_settings']
+        : ['view', 'create', 'edit', 'approve', 'export']
+      : [];
     return {
       enabled: isCore,
-      actions: isCore ? ['view', 'create', 'edit', 'approve'] : [],
+      actions,
     };
   }
 
   if (role === 'hr') {
     if (module === 'hrms' || module === 'recruitment') {
-      return { enabled: true, actions: ['view', 'create', 'edit', 'approve'] };
+      return { enabled: true, actions: ['view', 'create', 'edit', 'approve', 'export'] };
     }
     return { enabled: false, actions: [] };
   }
 
   if (role === 'recruiter') {
     if (module === 'recruitment') {
-      return { enabled: true, actions: ['view', 'create', 'edit'] };
+      return { enabled: true, actions: ['view', 'create', 'edit', 'export'] };
     }
     return { enabled: false, actions: [] };
   }
 
   if (role === 'sales') {
     if (module === 'crm') {
-      return { enabled: true, actions: ['view', 'create', 'edit'] };
+      return { enabled: true, actions: ['view', 'create', 'edit', 'export'] };
     }
     if (module === 'analytics') {
       return { enabled: true, actions: ['view'] };

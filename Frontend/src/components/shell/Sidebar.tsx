@@ -42,6 +42,9 @@ import {
   Award,
   UserCheck,
   GraduationCap,
+  Zap,
+  Mail,
+  LifeBuoy,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { SidebarNavItem } from './SidebarNavItem';
@@ -277,6 +280,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   { to: '/dashboard/crm/contacts', icon: <BookUser className="w-3.5 h-3.5" />, label: 'Contacts' },
                   { to: '/dashboard/crm/companies', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Companies' },
                   { to: '/dashboard/crm/deals', icon: <Handshake className="w-3.5 h-3.5" />, label: 'Deals' },
+                  { to: '/dashboard/crm/quotes', icon: <FileText className="w-3.5 h-3.5" />, label: 'Quotes & Invoices' },
+                  { to: '/dashboard/crm/workflows', icon: <Zap className="w-3.5 h-3.5" />, label: 'Workflows' },
+                  { to: '/dashboard/crm/sequences', icon: <Mail className="w-3.5 h-3.5" />, label: 'Sequences' },
+                  { to: '/dashboard/crm/tickets', icon: <LifeBuoy className="w-3.5 h-3.5" />, label: 'Support Tickets' },
+                  { to: '/dashboard/crm/analytics', icon: <BarChart3 className="w-3.5 h-3.5" />, label: 'Analytics & Forecast' },
+                  { to: '/dashboard/crm/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
                 ]}
               />
             );

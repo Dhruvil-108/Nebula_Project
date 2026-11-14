@@ -1,7 +1,14 @@
 const express = require('express');
 const router = express.Router();
 
-const { getMe, getMyProfile, getUsers, createUser } = require('../controllers/userController');
+const {
+  getMe,
+  getMyProfile,
+  updateMyProfile,
+  deleteMyProfile,
+  getUsers,
+  createUser,
+} = require('../controllers/userController');
 const {
   getMyPhoto,
   uploadMyPhoto,
@@ -26,6 +33,8 @@ const { ROLES } = require('../config/roles');
  */
 router.get('/me', requireAuth, getMe);
 router.get('/me/profile', requireAuth, getMyProfile);
+router.patch('/me/profile', requireAuth, updateMyProfile);
+router.delete('/me/profile', requireAuth, deleteMyProfile);
 
 /**
  * Profile photo — one per user (unique index on userId), available to

@@ -11,6 +11,7 @@ import {
 import { clsx } from 'clsx';
 import { useAuth } from '../../contexts/AuthContext';
 import { ROLE_LABELS, ROLE_COLORS } from '../../types/user';
+import { ProfileAvatar } from '../profile/ProfileAvatar';
 
 interface UserMenuProps {
   collapsed: boolean;
@@ -65,15 +66,15 @@ export const UserMenu: React.FC<UserMenuProps> = ({ collapsed }) => {
       >
         {/* Avatar with live status ring */}
         <div className="relative flex-shrink-0">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-xs"
-            style={{
-              background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-            }}
-          >
-            {initials}
-          </div>
-          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+          <ProfileAvatar
+            fullName={user.fullName}
+            sizeClass="w-8 h-8"
+            textClass="text-xs"
+            accentColor="#f97316"
+            editable={false}
+            roundedClass="rounded-lg"
+          />
+          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white z-10" />
         </div>
 
         {/* Name + role */}

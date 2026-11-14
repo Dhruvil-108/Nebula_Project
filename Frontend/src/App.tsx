@@ -19,6 +19,13 @@ import { PipelinePage } from './pages/crm/PipelinePage';
 import { ContactsPage } from './pages/crm/ContactsPage';
 import { CompaniesPage } from './pages/crm/CompaniesPage';
 import { DealsPage } from './pages/crm/DealsPage';
+import { QuotesPage } from './pages/crm/QuotesPage';
+import { Account360Page } from './pages/crm/Account360Page';
+import { WorkflowsPage } from './pages/crm/WorkflowsPage';
+import { SequencesPage } from './pages/crm/SequencesPage';
+import { TicketsPage } from './pages/crm/TicketsPage';
+import { CrmSettingsPage } from './pages/crm/CrmSettingsPage';
+import { CrmAnalyticsPage } from './pages/crm/CrmAnalyticsPage';
 import HrmsPage from './pages/modules/HrmsPage';
 import { EmployeesPage } from './pages/hrms/EmployeesPage';
 import AttendancePage from './pages/hrms/AttendancePage';
@@ -241,7 +248,20 @@ export const App: React.FC = () => {
               <Route path="crm/pipeline" element={<PipelinePage />} />
               <Route path="crm/contacts" element={<ContactsPage />} />
               <Route path="crm/companies" element={<CompaniesPage />} />
+              <Route path="crm/companies/:id/360" element={<Account360Page />} />
+              <Route path="crm/account-360/:id" element={<Account360Page />} />
               <Route path="crm/deals" element={<DealsPage />} />
+              <Route path="crm/quotes" element={<QuotesPage />} />
+              <Route path="crm/orders" element={<QuotesPage />} />
+              <Route path="crm/invoices" element={<QuotesPage />} />
+              <Route path="crm/contracts" element={<QuotesPage />} />
+              <Route path="crm/targets" element={<QuotesPage />} />
+              <Route path="crm/workflows" element={<WorkflowsPage />} />
+              <Route path="crm/sequences" element={<SequencesPage />} />
+              <Route path="crm/tickets" element={<TicketsPage />} />
+              <Route path="crm/analytics" element={<CrmAnalyticsPage />} />
+              <Route path="crm/reports" element={<CrmAnalyticsPage />} />
+              <Route path="crm/settings" element={<CrmSettingsPage />} />
               <Route path="hrms" element={<HrmsPage />} />
               <Route path="hrms/employees" element={<EmployeesPage />} />
               <Route path="hrms/attendance" element={<AttendancePage />} />

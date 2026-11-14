@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 
 const LEAD_SOURCES = ['website', 'referral', 'cold_call', 'social', 'event', 'other'];
-const PIPELINE_STAGES = ['new', 'contacted', 'qualified', 'proposal', 'negotiation', 'won', 'lost'];
+const LEAD_STATUSES = ['new', 'contacted', 'qualified', 'converted', 'disqualified'];
+// Retained for backward-compatibility with existing legacy code imports
+const PIPELINE_STAGES = LEAD_STATUSES;
 
 const leadSchema = new mongoose.Schema(
   {
@@ -49,7 +51,7 @@ const leadSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: PIPELINE_STAGES,
+        values: LEAD_STATUSES,
         message: '{VALUE} is not a valid lead status',
       },
       default: 'new',
@@ -65,15 +67,78 @@ const leadSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    // Conversion tracking
+    convertedDealId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Deal',
+      default: null,
+    },
+    convertedContactId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Contact',
+      default: null,
+    },
+    convertedCompanyId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Company',
+      default: null,
+    },
+    convertedAt: {
+      type: Date,
+      default: null,
+    },
+    // Tags & Extensibility
+    tags: {
+      type: [String],
+      default: [],
+    },
+    customFields: {
+      type: Map,
+      of: mongoose.Schema.Types.Mixed,
+      default: {},
+    },
+    // Marketing & Territory
+    campaignId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Campaign',
+      default: null,
+    },
+    salesTeamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'SalesTeam',
+      default: null,
+    },
+    territoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Territory',
+      default: null,
+    },
+    // Soft Delete
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
-// Tenant + pipeline query indexes
-leadSchema.index({ organizationId: 1, owner: 1 });
-leadSchema.index({ organizationId: 1, status: 1 });
-leadSchema.index({ organizationId: 1, createdAt: -1 });
+// Compound tenant query indexes
+leadSchema.index({ organizationId: 1, isDeleted: 1, status: 1 });
+leadSchema.index({ organizationId: 1, isDeleted: 1, owner: 1 });
+leadSchema.index({ organizationId: 1, isDeleted: 1, campaignId: 1 });
+leadSchema.index({ organizationId: 1, isDeleted: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Lead', leadSchema);
 module.exports.LEAD_SOURCES = LEAD_SOURCES;
+module.exports.LEAD_STATUSES = LEAD_STATUSES;
 module.exports.PIPELINE_STAGES = PIPELINE_STAGES;

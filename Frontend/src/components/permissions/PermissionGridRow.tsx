@@ -34,8 +34,12 @@ export const PermissionGridRow: React.FC<PermissionGridRowProps> = ({
   onToggleAction,
   onBatchRow,
 }) => {
-  const roleLabel = ROLE_LABELS[role] || role;
-  const roleColorClass = ROLE_COLORS[role] || 'text-[#ea580c] bg-[#fff7ed] border-[#fed7aa]';
+  const roleLabel =
+    (ROLE_LABELS as Record<string, string>)[role] ||
+    role.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const roleColorClass =
+    (ROLE_COLORS as Record<string, string>)[role] ||
+    'text-[#ea580c] bg-[#fff7ed] border-[#fed7aa]';
 
   const enabledCount = modules.filter((m) => rowValues[m]?.enabled).length;
 

@@ -3,6 +3,7 @@ const PurchaseOrder = require('../models/PurchaseOrder');
 const Supplier = require('../models/Supplier');
 const Item = require('../models/Item');
 const AiRun = require('../models/AiRun');
+const AiPythonClient = require('./aiPythonClient');
 const { roundMoney } = require('../utils/money');
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
@@ -30,6 +31,37 @@ class InventoryOcrService {
       targetPo = await PurchaseOrder.findOne({ _id: purchaseOrderId, organizationId })
         .populate('supplierId', 'name supplierCode')
         .populate('items.itemId', 'sku name');
+    }
+
+    if (AiPythonClient.isPythonBackend()) {
+      try {
+        const res = await AiPythonClient.call('/v1/inventory/doc-ocr', {
+          tenant: { organizationId, userId },
+          payload: {
+            documentBase64,
+            mimeType,
+            purchaseOrderId,
+          },
+        });
+        const pyData = res.data;
+        return {
+          documentType: pyData.documentType,
+          documentNumber: pyData.documentNumber,
+          documentDate: pyData.documentDate,
+          supplierName: pyData.supplierName,
+          currency: pyData.currency,
+          lineItems: pyData.lineItems,
+          taxAmount: pyData.taxAmount,
+          grandTotal: pyData.grandTotal,
+          confidence: pyData.confidenceScore,
+          matchedPo: targetPo ? { _id: targetPo._id, poNumber: targetPo.poNumber } : null,
+          extractionSource: res.meta?.isFallback ? 'python_fallback' : 'python_rapidocr_groq',
+          isGroundingVerified: pyData.isGroundingVerified,
+          needsManualReview: pyData.needsManualReview,
+        };
+      } catch (err) {
+        console.warn('[inventoryOcrService] Python doc OCR failed, falling back to legacy Node logic:', err.message);
+      }
     }
 
     // 1. Attempt Gemini Vision OCR if API key and document are present

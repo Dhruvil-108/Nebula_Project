@@ -1,16 +1,7 @@
 const mongoose = require('mongoose');
+const { INVITABLE_ROLES } = require('../config/roles');
 
-const VALID_ROLES = [
-  'admin',
-  'manager',
-  'hr',
-  'recruiter',
-  'sales',
-  'finance',
-  'inventory_manager',
-  'employee',
-  'intern',
-];
+const VALID_ROLES = INVITABLE_ROLES;
 
 const VALID_MODULES = [
   'crm',
@@ -27,7 +18,7 @@ const VALID_MODULES = [
   'settings',
 ];
 
-const VALID_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve'];
+const VALID_ACTIONS = ['view', 'create', 'edit', 'delete', 'approve', 'export', 'manage_settings'];
 
 const permissionSchema = new mongoose.Schema(
   {

@@ -27,7 +27,7 @@ const stockReservationSchema = new mongoose.Schema(
     },
     sourceType: {
       type: String,
-      enum: ['requisition', 'equipment_kit', 'work_order', 'manual'],
+      enum: ['requisition', 'equipment_kit', 'work_order', 'manual', 'sales_order', 'quote'],
       default: 'requisition',
     },
     referenceId: {

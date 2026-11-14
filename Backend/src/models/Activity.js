@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const ACTIVITY_TYPES = ['note', 'call', 'email', 'meeting', 'task'];
-const ACTIVITY_RELATED_TYPES = ['lead', 'contact', 'company', 'deal', 'employee'];
+const ACTIVITY_RELATED_TYPES = ['lead', 'contact', 'company', 'deal', 'employee', 'ticket', 'quote', 'invoice'];
 
 const activitySchema = new mongoose.Schema(
   {
@@ -35,27 +35,69 @@ const activitySchema = new mongoose.Schema(
       type: String,
       required: [true, 'Activity content is required'],
       trim: true,
-      maxlength: [5000, 'Activity content cannot exceed 5000 characters'],
+      maxlength: [10000, 'Activity content cannot exceed 10000 characters'],
     },
-    // For type "task"
+    // For type "email"
+    subject: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    recipientEmail: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    emailTemplateId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'EmailTemplate',
+      default: null,
+    },
+    // For type "task" & SLA escalation
     dueDate: {
       type: Date,
       default: null,
     },
+    priority: {
+      type: String,
+      enum: ['low', 'medium', 'high', 'urgent'],
+      default: 'medium',
+    },
+    assignedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
     completedAt: {
+      type: Date,
+      default: null,
+    },
+    isOverdue: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    escalatedTo: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    escalatedAt: {
       type: Date,
       default: null,
     },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: [true, 'createdBy is required'],
+      default: null,
     },
   },
   { timestamps: true }
 );
 
 activitySchema.index({ organizationId: 1, relatedToType: 1, relatedToId: 1, createdAt: -1 });
+activitySchema.index({ organizationId: 1, type: 1, isOverdue: 1, dueDate: 1 });
 activitySchema.index({ organizationId: 1, createdBy: 1 });
 
 module.exports = mongoose.model('Activity', activitySchema);

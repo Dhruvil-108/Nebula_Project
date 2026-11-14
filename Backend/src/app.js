@@ -20,6 +20,7 @@ const masterRoutes = require('./routes/masterRoutes');
 const recruitmentRoutes = require('./routes/recruitmentRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
 const inventoryRoutes = require('./routes/inventoryRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
 
 const app = express();
 
@@ -114,6 +115,7 @@ app.use('/api/v1/hr', hrRoutes);
 app.use('/api/v1/recruitment', recruitmentRoutes);
 app.use('/api/v1/expenses', expenseRoutes);
 app.use('/api/v1/inventory', inventoryRoutes);
+app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1/admin', adminRoutes);
 
 // ── Master Panel (platform owner, IP-gated) ──
