@@ -27,13 +27,13 @@ export const ApproverAssistantCard: React.FC<ApproverAssistantCardProps> = ({
 
   if (isLoading) {
     return (
-      <div className="p-4 rounded-xl border border-orange-200/70 bg-gradient-to-r from-orange-50/40 to-amber-50/30 animate-pulse">
+      <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 animate-pulse">
         <div className="flex items-center gap-2 mb-2">
-          <div className="w-4 h-4 rounded-full bg-orange-200" />
-          <div className="h-3 w-32 bg-orange-200 rounded" />
+          <div className="w-4 h-4 rounded-full bg-slate-200" />
+          <div className="h-3 w-32 bg-slate-200 rounded" />
         </div>
-        <div className="h-2.5 w-full bg-orange-100 rounded mb-1.5" />
-        <div className="h-2.5 w-3/4 bg-orange-100 rounded" />
+        <div className="h-2.5 w-full bg-slate-100 rounded mb-1.5" />
+        <div className="h-2.5 w-3/4 bg-slate-100 rounded" />
       </div>
     );
   }
@@ -41,11 +41,11 @@ export const ApproverAssistantCard: React.FC<ApproverAssistantCardProps> = ({
   if (!brief) return null;
 
   return (
-    <div className="rounded-xl border border-orange-200/80 bg-gradient-to-br from-orange-50/50 via-amber-50/30 to-white shadow-2xs overflow-hidden">
+    <div className="rounded-2xl border border-orange-200 bg-white shadow-xs overflow-hidden">
       {/* Header */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
-        className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-orange-100/30 transition-colors"
+        className="px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-orange-50/40 transition-colors border-b border-slate-100 bg-white"
       >
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shadow-2xs">
@@ -81,28 +81,28 @@ export const ApproverAssistantCard: React.FC<ApproverAssistantCardProps> = ({
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="px-4 pb-4 pt-1 space-y-3 text-xs border-t border-orange-100/60">
+        <div className="p-4 space-y-3 text-xs bg-slate-50/50">
           {/* Executive Summary Paragraph */}
-          <p className="text-slate-700 leading-relaxed text-[11px] bg-white/70 p-2.5 rounded-lg border border-orange-100">
+          <p className="text-slate-800 leading-relaxed text-xs bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs font-medium">
             {brief.summaryParagraph}
           </p>
 
           {/* Budget Impact & Historical Stats */}
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="p-2.5 rounded-lg bg-white/60 border border-slate-100">
+          <div className="grid grid-cols-2 gap-2.5 text-xs">
+            <div className="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
               <div className="flex items-center gap-1.5 text-slate-500 mb-1">
-                <TrendingUp className="w-3 h-3 text-orange-500" />
-                <span className="font-semibold text-slate-700">Budget Impact</span>
+                <TrendingUp className="w-3.5 h-3.5 text-orange-500" />
+                <span className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">Budget Impact</span>
               </div>
-              <p className="text-slate-600 leading-snug">{brief.budgetImpact.text}</p>
+              <p className="text-slate-700 leading-snug">{brief.budgetImpact.text}</p>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-white/60 border border-slate-100">
+            <div className="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
               <div className="flex items-center gap-1.5 text-slate-500 mb-1">
-                <History className="w-3 h-3 text-sky-500" />
-                <span className="font-semibold text-slate-700">90-Day History</span>
+                <History className="w-3.5 h-3.5 text-sky-500" />
+                <span className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">90-Day History</span>
               </div>
-              <p className="text-slate-600 leading-snug">
+              <p className="text-slate-700 leading-snug">
                 {brief.historicalContext.pastClaimsCount} past claims (avg. $
                 {brief.historicalContext.pastAverageAmount.toFixed(2)})
               </p>

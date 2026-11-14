@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Truck, CheckCircle2 } from 'lucide-react';
@@ -182,7 +183,7 @@ export const CreateSupplierModal: React.FC<CreateSupplierModalProps> = ({
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
-                <select
+                <ThemedSelect
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                   className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800"
@@ -192,7 +193,7 @@ export const CreateSupplierModal: React.FC<CreateSupplierModalProps> = ({
                   <option value="net_60">Net 60 Days</option>
                   <option value="due_on_receipt">Due on Receipt</option>
                   <option value="advance">Advance Payment</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>

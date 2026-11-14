@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -444,7 +445,7 @@ export const TicketsPage: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ECE0D6]">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="text-[#7C756D]">Status:</span>
-                        <select
+                        <ThemedSelect
                           value={selectedTicket.status}
                           onChange={(e) =>
                             updateTicketMutation.mutate({
@@ -460,12 +461,12 @@ export const TicketsPage: React.FC = () => {
                           <option value="waiting_on_client">Waiting on Client</option>
                           <option value="resolved">Resolved</option>
                           <option value="closed">Closed</option>
-                        </select>
+                        </ThemedSelect>
                       </div>
 
                       <div className="flex items-center gap-2 text-xs">
                         <span className="text-[#7C756D]">Priority:</span>
-                        <select
+                        <ThemedSelect
                           value={selectedTicket.priority}
                           onChange={(e) =>
                             updateTicketMutation.mutate({
@@ -479,7 +480,7 @@ export const TicketsPage: React.FC = () => {
                           <option value="medium">Medium (48h SLA)</option>
                           <option value="high">High (24h SLA)</option>
                           <option value="urgent">Urgent (4h SLA)</option>
-                        </select>
+                        </ThemedSelect>
                       </div>
                     </div>
                   </div>
@@ -654,7 +655,7 @@ export const TicketsPage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Priority (Sets SLA) *</label>
-                    <select
+                    <ThemedSelect
                       value={newPriority}
                       onChange={(e) => setNewPriority(e.target.value as TicketPriority)}
                       className="w-full rounded-xl border border-[#ECE0D6] bg-[#FAF6F0] px-3 py-2 text-xs"
@@ -663,12 +664,12 @@ export const TicketsPage: React.FC = () => {
                       <option value="high">High (24h SLA)</option>
                       <option value="medium">Medium (48h SLA)</option>
                       <option value="low">Low (72h SLA)</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
 
                   <div>
                     <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Category</label>
-                    <select
+                    <ThemedSelect
                       value={newCategory}
                       onChange={(e) => setNewCategory(e.target.value as TicketCategory)}
                       className="w-full rounded-xl border border-[#ECE0D6] bg-[#FAF6F0] px-3 py-2 text-xs"
@@ -678,7 +679,7 @@ export const TicketsPage: React.FC = () => {
                       <option value="feature_request">Feature Request</option>
                       <option value="onboarding">Onboarding</option>
                       <option value="general">General</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 

@@ -695,30 +695,30 @@ export const LeadsPage: React.FC = () => {
             )}
 
             {/* AI Action Assist Toolbar */}
-            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-orange-50/70 border border-orange-200/80 flex-wrap">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setShowDuplicateModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-orange-800 border border-orange-200 hover:bg-orange-100/50 shadow-2xs transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 shadow-2xs transition-all"
               >
-                <Copy className="w-3.5 h-3.5 text-orange-600" />
-                Scan Duplicates
+                <Copy className="w-3.5 h-3.5 text-orange-600 flex-shrink-0" />
+                <span className="truncate">Duplicates</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowMeetingNotesModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-orange-800 border border-orange-200 hover:bg-orange-100/50 shadow-2xs transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 shadow-2xs transition-all"
               >
-                <FileText className="w-3.5 h-3.5 text-orange-600" />
-                Extract Notes
+                <FileText className="w-3.5 h-3.5 text-orange-600 flex-shrink-0" />
+                <span className="truncate">Notes</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowEmailAssistModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-orange-800 border border-orange-200 hover:bg-orange-100/50 shadow-2xs transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 shadow-2xs transition-all"
               >
-                <Mail className="w-3.5 h-3.5 text-orange-600" />
-                Draft Outreach
+                <Mail className="w-3.5 h-3.5 text-orange-600 flex-shrink-0" />
+                <span className="truncate">Outreach</span>
               </button>
             </div>
 
@@ -746,22 +746,22 @@ export const LeadsPage: React.FC = () => {
                 }}
                 acceptLabel="Confirm Score"
               >
-                <div className="my-2 p-3 rounded-xl bg-white border border-orange-100 space-y-2 text-xs">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
                     <span className="text-slate-600 font-medium">Recommended Urgency:</span>
-                    <span className="capitalize font-bold text-orange-700 bg-orange-100/70 px-2 py-0.5 rounded-md">
+                    <span className="capitalize font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-md text-[11px] border border-orange-200">
                       {leadScoreData.recommendedUrgency}
                     </span>
                   </div>
 
                   {leadScoreData.positiveFactors && leadScoreData.positiveFactors.length > 0 && (
                     <div>
-                      <span className="font-semibold text-emerald-800 text-[11px] block">Positive Drivers:</span>
-                      <ul className="space-y-0.5 mt-0.5">
+                      <span className="font-bold text-emerald-800 text-[11px] block mb-1">Positive Drivers:</span>
+                      <ul className="space-y-1">
                         {leadScoreData.positiveFactors.map((f, i) => (
-                          <li key={i} className="text-[11px] text-emerald-700 flex items-center gap-1.5">
-                            <span className="text-emerald-500 font-bold">+</span>
-                            <span>{f}</span>
+                          <li key={i} className="text-[11px] text-emerald-700 flex items-start gap-1.5 font-medium">
+                            <span className="text-emerald-600 font-bold leading-none mt-0.5">+</span>
+                            <span className="leading-tight">{f}</span>
                           </li>
                         ))}
                       </ul>
@@ -770,12 +770,12 @@ export const LeadsPage: React.FC = () => {
 
                   {leadScoreData.negativeFactors && leadScoreData.negativeFactors.length > 0 && (
                     <div>
-                      <span className="font-semibold text-rose-800 text-[11px] block">Risk / Incomplete Signals:</span>
-                      <ul className="space-y-0.5 mt-0.5">
+                      <span className="font-bold text-rose-800 text-[11px] block mb-1">Risk / Incomplete Signals:</span>
+                      <ul className="space-y-1">
                         {leadScoreData.negativeFactors.map((f, i) => (
-                          <li key={i} className="text-[11px] text-rose-700 flex items-center gap-1.5">
-                            <span className="text-rose-500 font-bold">-</span>
-                            <span>{f}</span>
+                          <li key={i} className="text-[11px] text-rose-700 flex items-start gap-1.5 font-medium">
+                            <span className="text-rose-600 font-bold leading-none mt-0.5">-</span>
+                            <span className="leading-tight">{f}</span>
                           </li>
                         ))}
                       </ul>
@@ -811,10 +811,10 @@ export const LeadsPage: React.FC = () => {
                 }}
                 acceptLabel="Adopt Action"
               >
-                <div className="my-2 p-2.5 rounded-lg bg-white border border-orange-100 text-xs text-slate-700 space-y-1">
-                  <p className="leading-relaxed">{nbaData.suggestedContent}</p>
-                  <div className="flex items-center gap-2 pt-1 text-[10px] text-slate-500">
-                    <span className="font-semibold text-orange-600 uppercase">{nbaData.actionType}</span>
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs text-slate-700 space-y-2">
+                  <p className="leading-relaxed font-medium text-slate-800">{nbaData.suggestedContent}</p>
+                  <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500 border-t border-slate-200/60">
+                    <span className="font-bold text-orange-600 uppercase tracking-wide">{nbaData.actionType}</span>
                     <span>·</span>
                     <span className="capitalize font-bold text-amber-700">Priority: {nbaData.priority}</span>
                     <span>·</span>

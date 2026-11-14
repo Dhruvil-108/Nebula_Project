@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -231,7 +232,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Category
                   </label>
-                  <select
+                  <ThemedSelect
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
@@ -242,7 +243,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                         {cat.name} ({cat.code})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -308,7 +309,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Tracking Type
                   </label>
-                  <select
+                  <ThemedSelect
                     value={trackingType}
                     onChange={(e) => setTrackingType(e.target.value as TrackingType)}
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
@@ -316,21 +317,21 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                     <option value="none">Standard (No Tracking)</option>
                     <option value="batch">Batch / Lot Tracking</option>
                     <option value="serial">Serial Number Traceability</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Valuation Method
                   </label>
-                  <select
+                  <ThemedSelect
                     value={valuationMethod}
                     onChange={(e) => setValuationMethod(e.target.value as ValuationMethod)}
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                   >
                     <option value="fifo">FIFO (First-In, First-Out)</option>
                     <option value="weighted_average">Weighted Average Cost (WAC)</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 
@@ -479,7 +480,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Default Warehouse
                   </label>
-                  <select
+                  <ThemedSelect
                     value={defaultWarehouseId}
                     onChange={(e) => {
                       setDefaultWarehouseId(e.target.value);
@@ -493,14 +494,14 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                         {wh.name} ({wh.code})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Default Bin Location
                   </label>
-                  <select
+                  <ThemedSelect
                     value={defaultBinId}
                     disabled={!defaultWarehouseId}
                     onChange={(e) => setDefaultBinId(e.target.value)}
@@ -512,14 +513,14 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                         {bin.binCode}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Preferred Supplier
                   </label>
-                  <select
+                  <ThemedSelect
                     value={preferredSupplierId}
                     onChange={(e) => setPreferredSupplierId(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
@@ -530,7 +531,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                         {s.name} ({s.supplierCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
             </div>

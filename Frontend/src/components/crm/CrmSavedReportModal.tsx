@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -280,7 +281,7 @@ export const CrmSavedReportModal: React.FC<CrmSavedReportModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Analytics Scope</label>
-                    <select
+                    <ThemedSelect
                       value={reportType}
                       onChange={(e) => setReportType(e.target.value as CrmReportType)}
                       className="w-full px-3.5 py-2 rounded-xl border border-[#ECE0D6] text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -291,12 +292,12 @@ export const CrmSavedReportModal: React.FC<CrmSavedReportModalProps> = ({
                       <option value="win_loss">Win / Loss Analysis</option>
                       <option value="leaderboard">Sales Leaderboard</option>
                       <option value="deals_custom">Custom Deal Pipeline</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Execution Schedule</label>
-                    <select
+                    <ThemedSelect
                       value={frequency}
                       onChange={(e) => setFrequency(e.target.value as any)}
                       className="w-full px-3.5 py-2 rounded-xl border border-[#ECE0D6] text-xs text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -305,7 +306,7 @@ export const CrmSavedReportModal: React.FC<CrmSavedReportModalProps> = ({
                       <option value="daily">Daily Snapshot</option>
                       <option value="weekly">Weekly Digest</option>
                       <option value="monthly">Monthly Summary</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 

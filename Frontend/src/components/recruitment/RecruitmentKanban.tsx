@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -21,6 +21,8 @@ import {
   UserCheck,
   Clock,
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { MatchScoreBadge } from './MatchScoreBadge';
@@ -174,7 +176,10 @@ const DraggableCandidateCard: React.FC<{
       ref={setNodeRef}
       {...listeners}
       {...attributes}
-      className={clsx(isDragging && 'opacity-25')}
+      className={clsx(
+        'transition-all duration-150',
+        isDragging && 'opacity-40 border-2 border-dashed border-orange-400 bg-orange-50/40 rounded-xl scale-[0.98]'
+      )}
     >
       <CandidateCard candidate={candidate} onSelect={onSelect} />
     </div>
@@ -213,7 +218,7 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
       <div
         ref={setNodeRef}
         className={clsx(
-          'flex-1 space-y-2 p-2.5 min-h-[300px] max-h-[calc(100vh-280px)] overflow-y-auto transition-colors',
+          'flex-1 space-y-2 p-2.5 min-h-[340px] max-h-[calc(100vh-280px)] overflow-y-auto kanban-column-scroll transition-colors',
           canEdit && isOver && 'bg-[#fff7ed] ring-2 ring-[#f97316]/30 ring-inset'
         )}
       >
@@ -226,7 +231,7 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
         ))}
 
         {candidates.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-28 border border-dashed border-[#ECE0D6] rounded-xl text-center p-3">
+          <div className="flex flex-col items-center justify-center h-28 border border-dashed border-[#ECE0D6] rounded-xl text-center p-3 bg-white/50 my-auto">
             <p className="text-[11px] text-[#9B9B9B]">No applicants</p>
           </div>
         )}
@@ -248,6 +253,10 @@ export const RecruitmentKanban: React.FC<RecruitmentKanbanProps> = ({
   const { can } = useModuleAccess('recruitment');
   const canEdit = can('edit');
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
   const moveStageMutation = useMoveCandidateStage();
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
 
@@ -266,6 +275,39 @@ export const RecruitmentKanban: React.FC<RecruitmentKanbanProps> = ({
     }
     return map;
   }, [payload.pipeline]);
+
+  const totalCandidatesCount = useMemo(() => {
+    return Object.values(payload.pipeline).reduce((acc, list) => acc + list.length, 0);
+  }, [payload.pipeline]);
+
+  const updateScrollStatus = () => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 10);
+    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
+  };
+
+  useEffect(() => {
+    updateScrollStatus();
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateScrollStatus);
+    window.addEventListener('resize', updateScrollStatus);
+    return () => {
+      el.removeEventListener('scroll', updateScrollStatus);
+      window.removeEventListener('resize', updateScrollStatus);
+    };
+  }, [payload]);
+
+  const handleScroll = (direction: 'left' | 'right') => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distance = 300;
+    el.scrollBy({
+      left: direction === 'left' ? -distance : distance,
+      behavior: 'smooth',
+    });
+  };
 
   const activeCandidate = activeCandidateId ? candidateMap.get(activeCandidateId) : null;
 
@@ -295,26 +337,74 @@ export const RecruitmentKanban: React.FC<RecruitmentKanbanProps> = ({
   };
 
   return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="flex gap-3.5 overflow-x-auto pb-4 pt-1 select-none">
-        {CANDIDATE_STAGES.map((stage) => (
-          <KanbanColumn
-            key={stage}
-            stage={stage}
-            candidates={payload.pipeline[stage] || []}
-            canEdit={canEdit}
-            onSelectCandidate={onSelectCandidate}
-          />
-        ))}
+    <div className="space-y-3">
+      {/* Board Navigation and Summary Bar */}
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+          <span className="font-bold text-slate-700">{CANDIDATE_STAGES.length} Stages</span>
+          <span>·</span>
+          <span>{totalCandidatesCount} Candidates Total</span>
+        </div>
+
+        {/* Horizontal Navigation Controls */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleScroll('left')}
+            disabled={!canScrollLeft}
+            aria-label="Scroll left"
+            className={clsx(
+              'p-1.5 rounded-lg border border-[#ECE0D6] bg-white text-slate-600 shadow-2xs transition-colors flex items-center justify-center',
+              canScrollLeft
+                ? 'hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 cursor-pointer'
+                : 'opacity-35 cursor-not-allowed'
+            )}
+            title="Scroll left"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleScroll('right')}
+            disabled={!canScrollRight}
+            aria-label="Scroll right"
+            className={clsx(
+              'p-1.5 rounded-lg border border-[#ECE0D6] bg-white text-slate-600 shadow-2xs transition-colors flex items-center justify-center',
+              canScrollRight
+                ? 'hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 cursor-pointer'
+                : 'opacity-35 cursor-not-allowed'
+            )}
+            title="Scroll right"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      <DragOverlay dropAnimation={null}>
-        {activeCandidate ? <CandidateCard candidate={activeCandidate} dragging /> : null}
-      </DragOverlay>
-    </DndContext>
+      <DndContext
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+      >
+        <div
+          ref={scrollContainerRef}
+          className="flex gap-3.5 overflow-x-auto pb-4 pt-1 kanban-scroller select-none"
+        >
+          {CANDIDATE_STAGES.map((stage) => (
+            <KanbanColumn
+              key={stage}
+              stage={stage}
+              candidates={payload.pipeline[stage] || []}
+              canEdit={canEdit}
+              onSelectCandidate={onSelectCandidate}
+            />
+          ))}
+        </div>
+
+        <DragOverlay dropAnimation={null}>
+          {activeCandidate ? <CandidateCard candidate={activeCandidate} dragging /> : null}
+        </DragOverlay>
+      </DndContext>
+    </div>
   );
 };

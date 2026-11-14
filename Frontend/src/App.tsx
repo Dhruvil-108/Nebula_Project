@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryCache } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
-import { ToastContainer } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -76,10 +76,28 @@ import ProfilePage from './pages/ProfilePage';
 
 // ── TanStack Query client ──
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      const key = query.queryKey;
+      const isAiQuery =
+        Array.isArray(key) &&
+        key.some((k) => typeof k === 'string' && (k.toLowerCase() === 'ai' || k.toLowerCase().includes('ai')));
+
+      if (isAiQuery) {
+        const err = error as { response?: { data?: { error?: string; detail?: string; message?: string } }; message?: string };
+        const msg = err.response?.data?.error || err.response?.data?.detail || err.response?.data?.message || err.message || 'AI processing failed.';
+        toast.error(`AI Failure: ${msg}`, { autoClose: 6000 });
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes
-      retry: 1,
+      retry: (failureCount, error: any) => {
+        // Do NOT retry 4xx/5xx errors on AI endpoints to avoid cascading rate limits
+        if (error?.response?.status && error.response.status >= 400) return false;
+        return failureCount < 1;
+      },
     },
   },
 });

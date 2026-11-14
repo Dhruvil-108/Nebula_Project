@@ -101,8 +101,8 @@ export const crmKeys = {
 };
 
 const getErrMessage = (err: unknown, fallback: string) => {
-  const e = err as { response?: { data?: { error?: string } }; message?: string };
-  return e.response?.data?.error || e.message || fallback;
+  const e = err as { response?: { data?: { error?: string; detail?: string; message?: string } }; message?: string };
+  return e.response?.data?.error || e.response?.data?.detail || e.response?.data?.message || e.message || fallback;
 };
 
 // ─────────────────────────────────────────────────────────

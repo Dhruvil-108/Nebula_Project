@@ -509,47 +509,47 @@ export const CrmAnalyticsPage: React.FC = () => {
 
           {/* Forecast Category Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl border border-orange-200 bg-orange-50/50 space-y-1.5">
-              <span className="text-[11px] font-extrabold uppercase text-orange-800 tracking-wider">Commit</span>
-              <div className="text-xl font-black text-orange-950">
+            <div className="p-4 rounded-2xl border border-orange-200 bg-white shadow-xs space-y-1.5 hover:border-orange-300 transition-colors">
+              <span className="text-[11px] font-extrabold uppercase text-orange-600 tracking-wider">Commit</span>
+              <div className="text-xl font-black text-slate-900">
                 ${(forecastData?.summary?.totalCommitAmount || 0).toLocaleString()}
               </div>
-              <div className="text-xs text-orange-800 flex justify-between">
-                <span>Weighted: <strong>${(forecastData?.summary?.totalWeightedCommit || 0).toLocaleString()}</strong></span>
-                <span>{forecastData?.summary?.commitCount || 0} deals</span>
+              <div className="text-xs text-slate-600 flex justify-between">
+                <span>Weighted: <strong className="text-slate-800">${(forecastData?.summary?.totalWeightedCommit || 0).toLocaleString()}</strong></span>
+                <span className="font-medium text-slate-500">{forecastData?.summary?.commitCount || 0} deals</span>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-1.5">
-              <span className="text-[11px] font-extrabold uppercase text-amber-800 tracking-wider">Best Case</span>
-              <div className="text-xl font-black text-amber-950">
+            <div className="p-4 rounded-2xl border border-amber-200 bg-white shadow-xs space-y-1.5 hover:border-amber-300 transition-colors">
+              <span className="text-[11px] font-extrabold uppercase text-amber-600 tracking-wider">Best Case</span>
+              <div className="text-xl font-black text-slate-900">
                 ${(forecastData?.summary?.totalBestCaseAmount || 0).toLocaleString()}
               </div>
-              <div className="text-xs text-amber-800 flex justify-between">
-                <span>Weighted: <strong>${(forecastData?.summary?.totalWeightedBestCase || 0).toLocaleString()}</strong></span>
-                <span>{forecastData?.summary?.bestCaseCount || 0} deals</span>
+              <div className="text-xs text-slate-600 flex justify-between">
+                <span>Weighted: <strong className="text-slate-800">${(forecastData?.summary?.totalWeightedBestCase || 0).toLocaleString()}</strong></span>
+                <span className="font-medium text-slate-500">{forecastData?.summary?.bestCaseCount || 0} deals</span>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-1.5">
-              <span className="text-[11px] font-extrabold uppercase text-slate-700 tracking-wider">Total Pipeline</span>
+            <div className="p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-1.5 hover:border-slate-300 transition-colors">
+              <span className="text-[11px] font-extrabold uppercase text-slate-600 tracking-wider">Total Pipeline</span>
               <div className="text-xl font-black text-slate-900">
                 ${(forecastData?.summary?.totalPipelineAmount || 0).toLocaleString()}
               </div>
               <div className="text-xs text-slate-600 flex justify-between">
-                <span>Weighted: <strong>${(forecastData?.summary?.totalWeightedPipeline || 0).toLocaleString()}</strong></span>
-                <span>{forecastData?.summary?.pipelineCount || 0} deals</span>
+                <span>Weighted: <strong className="text-slate-800">${(forecastData?.summary?.totalWeightedPipeline || 0).toLocaleString()}</strong></span>
+                <span className="font-medium text-slate-500">{forecastData?.summary?.pipelineCount || 0} deals</span>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-1.5">
-              <span className="text-[11px] font-extrabold uppercase text-emerald-800 tracking-wider">Closed Won (In Period)</span>
+            <div className="p-4 rounded-2xl border border-emerald-200 bg-white shadow-xs space-y-1.5 hover:border-emerald-300 transition-colors">
+              <span className="text-[11px] font-extrabold uppercase text-emerald-600 tracking-wider">Closed Won (In Period)</span>
               <div className="text-xl font-black text-emerald-950">
                 ${(forecastData?.summary?.closedWonAmount || 0).toLocaleString()}
               </div>
-              <div className="text-xs text-emerald-800 flex justify-between">
-                <span>Projected Total: <strong>${(forecastData?.summary?.totalProjectedRevenue || 0).toLocaleString()}</strong></span>
-                <span>{forecastData?.summary?.wonCount || 0} won</span>
+              <div className="text-xs text-slate-600 flex justify-between">
+                <span>Projected: <strong className="text-emerald-700">${(forecastData?.summary?.totalProjectedRevenue || 0).toLocaleString()}</strong></span>
+                <span className="font-medium text-slate-500">{forecastData?.summary?.wonCount || 0} won</span>
               </div>
             </div>
           </div>

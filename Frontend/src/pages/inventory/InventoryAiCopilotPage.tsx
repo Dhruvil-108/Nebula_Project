@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -491,7 +492,7 @@ export const InventoryAiCopilotPage: React.FC = () => {
                   <button
                     key={idx}
                     onClick={() => handleSendMessage(chip)}
-                    className="w-full text-left px-3 py-2 rounded-lg bg-white/80 hover:bg-white text-xs text-slate-700 hover:text-indigo-600 border border-indigo-50 hover:border-indigo-200 transition-all font-medium truncate"
+                    className="w-full text-left px-3 py-2 rounded-lg bg-white hover:bg-indigo-50/50 text-xs text-slate-700 hover:text-indigo-600 border border-slate-200 hover:border-indigo-200 transition-all font-medium truncate shadow-2xs"
                   >
                     {chip}
                   </button>
@@ -512,7 +513,7 @@ export const InventoryAiCopilotPage: React.FC = () => {
                 <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                   Select Catalog Item
                 </label>
-                <select
+                <ThemedSelect
                   value={selectedItemId}
                   onChange={(e) => setSelectedItemId(e.target.value)}
                   className="text-xs px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
@@ -522,14 +523,14 @@ export const InventoryAiCopilotPage: React.FC = () => {
                       {it.name} ({it.sku}) — {it.baseUom}
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                   Historical Window
                 </label>
-                <select
+                <ThemedSelect
                   value={lookbackDays}
                   onChange={(e) => setLookbackDays(Number(e.target.value))}
                   className="text-xs px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
@@ -537,7 +538,7 @@ export const InventoryAiCopilotPage: React.FC = () => {
                   <option value={30}>Past 30 Days</option>
                   <option value={60}>Past 60 Days</option>
                   <option value={90}>Past 90 Days</option>
-                </select>
+                </ThemedSelect>
               </div>
             </div>
 
@@ -904,7 +905,7 @@ export const InventoryAiCopilotPage: React.FC = () => {
               <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
                 Select Supplier for Evaluation
               </label>
-              <select
+              <ThemedSelect
                 value={selectedSupplierId}
                 onChange={(e) => setSelectedSupplierId(e.target.value)}
                 className="text-xs px-3.5 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20"
@@ -914,7 +915,7 @@ export const InventoryAiCopilotPage: React.FC = () => {
                     {s.name} ({s.supplierCode}) — Lead: {s.leadTimeDays || 7}d
                   </option>
                 ))}
-              </select>
+              </ThemedSelect>
             </div>
           </div>
 

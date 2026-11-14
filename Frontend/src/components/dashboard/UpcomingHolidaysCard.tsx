@@ -7,7 +7,7 @@ import { apiClient } from '../../lib/apiClient';
 import type { Holiday } from '../../types/attendance';
 
 export const UpcomingHolidaysCardSkeleton: React.FC = () => (
-  <div className="p-6 rounded-2xl bg-white border border-slate-200 space-y-4 animate-pulse shadow-sm">
+  <div className="h-full p-6 rounded-2xl bg-white border border-slate-200 space-y-4 animate-pulse shadow-sm">
     <div className="flex items-center justify-between">
       <div className="w-32 h-4 rounded bg-slate-100" />
       <div className="w-16 h-5 rounded-full bg-slate-100" />
@@ -60,7 +60,7 @@ export const UpcomingHolidaysCard: React.FC = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.15 }}
-      className="p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-sm hover:border-slate-300 transition-colors"
+      className="h-full p-6 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-sm hover:border-slate-300 transition-colors"
     >
       <div>
         {/* Header */}

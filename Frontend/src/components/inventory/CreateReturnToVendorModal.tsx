@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Trash2, RotateCcw, AlertTriangle, Building2, Truck } from 'lucide-react';
@@ -157,7 +158,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                   <Truck className="w-3.5 h-3.5 text-slate-400" />
                   Return To Supplier <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
@@ -169,7 +170,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                       {s.name} ({s.supplierCode})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -177,7 +178,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                   <Building2 className="w-3.5 h-3.5 text-slate-400" />
                   Issuing Warehouse <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={warehouseId}
                   onChange={(e) => setWarehouseId(e.target.value)}
@@ -189,7 +190,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                       {w.name} ({w.code})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
             </div>
 
@@ -215,7 +216,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                     className="p-3 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-12 gap-2 items-center"
                   >
                     <div className="col-span-12 md:col-span-4">
-                      <select
+                      <ThemedSelect
                         required
                         value={line.itemId}
                         onChange={(e) => handleLineChange(idx, 'itemId', e.target.value)}
@@ -227,7 +228,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                             [{it.sku}] {it.name}
                           </option>
                         ))}
-                      </select>
+                      </ThemedSelect>
                     </div>
 
                     <div className="col-span-4 md:col-span-2">
@@ -244,7 +245,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                     </div>
 
                     <div className="col-span-4 md:col-span-2">
-                      <select
+                      <ThemedSelect
                         value={line.reasonCode}
                         onChange={(e) => handleLineChange(idx, 'reasonCode', e.target.value)}
                         className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -254,7 +255,7 @@ export const CreateReturnToVendorModal: React.FC<CreateReturnToVendorModalProps>
                         <option value="wrong_specification">Wrong Specification</option>
                         <option value="excess">Excess Quantity</option>
                         <option value="expired">Expired Stock</option>
-                      </select>
+                      </ThemedSelect>
                     </div>
 
                     <div className="col-span-3 md:col-span-3">

@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Trash2, ShoppingCart, Calendar, AlertCircle } from 'lucide-react';
@@ -147,7 +148,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Urgency / Priority
                 </label>
-                <select
+                <ThemedSelect
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as any)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -156,7 +157,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                   <option value="normal">Normal (Standard SLA)</option>
                   <option value="high">High Priority</option>
                   <option value="urgent">Urgent / Critical Stock Out</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -195,7 +196,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                     className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl grid grid-cols-12 gap-2 items-center"
                   >
                     <div className="col-span-12 md:col-span-5">
-                      <select
+                      <ThemedSelect
                         required
                         value={line.itemId}
                         onChange={(e) => handleLineChange(idx, 'itemId', e.target.value)}
@@ -207,7 +208,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                             [{it.sku}] {it.name}
                           </option>
                         ))}
-                      </select>
+                      </ThemedSelect>
                     </div>
 
                     <div className="col-span-4 md:col-span-2">

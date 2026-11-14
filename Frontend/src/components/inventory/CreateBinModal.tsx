@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Layers, CheckCircle2 } from 'lucide-react';
@@ -94,7 +95,7 @@ export const CreateBinModal: React.FC<CreateBinModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Zone Assignment</label>
-              <select
+              <ThemedSelect
                 value={zoneId}
                 onChange={(e) => setZoneId(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -105,7 +106,7 @@ export const CreateBinModal: React.FC<CreateBinModalProps> = ({
                     {z.name} ({z.code})
                   </option>
                 ))}
-              </select>
+              </ThemedSelect>
             </div>
 
             <div>

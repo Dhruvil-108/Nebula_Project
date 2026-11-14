@@ -79,7 +79,7 @@ export const CandidateDrawer: React.FC<CandidateDrawerProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/35 backdrop-blur-[2px]"
+          className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px]"
           onClick={onClose}
         />
 

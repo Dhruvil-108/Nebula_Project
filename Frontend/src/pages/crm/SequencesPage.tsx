@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -723,7 +724,7 @@ export const SequencesPage: React.FC = () => {
                           </div>
                           <div className="sm:col-span-2">
                             <label className="text-[10px] text-[#7C756D] block">Action Type</label>
-                            <select
+                            <ThemedSelect
                               value={step.actionType}
                               onChange={(e) => {
                                 const updated = [...seqSteps];
@@ -735,7 +736,7 @@ export const SequencesPage: React.FC = () => {
                               <option value="send_email">Send Email Template</option>
                               <option value="create_task">Create Follow-Up Task</option>
                               <option value="notify_rep">In-App Notification</option>
-                            </select>
+                            </ThemedSelect>
                           </div>
                         </div>
 
@@ -819,7 +820,7 @@ export const SequencesPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Category</label>
-                    <select
+                    <ThemedSelect
                       value={tplCategory}
                       onChange={(e) => setTplCategory(e.target.value as TemplateCategory)}
                       className="w-full rounded-xl border border-[#ECE0D6] bg-[#FAF6F0] px-3 py-2 text-xs"
@@ -827,7 +828,7 @@ export const SequencesPage: React.FC = () => {
                       {TEMPLATE_CATEGORIES.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 
@@ -917,7 +918,7 @@ export const SequencesPage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Target Entity Type</label>
-                  <select
+                  <ThemedSelect
                     value={enrollEntityType}
                     onChange={(e) => setEnrollEntityType(e.target.value as any)}
                     className="w-full rounded-xl border border-[#ECE0D6] bg-[#FAF6F0] px-3 py-2 text-xs"
@@ -925,7 +926,7 @@ export const SequencesPage: React.FC = () => {
                     <option value="lead">Lead</option>
                     <option value="contact">Contact</option>
                     <option value="deal">Deal</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -1002,7 +1003,7 @@ export const SequencesPage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Link Activity To</label>
-                    <select
+                    <ThemedSelect
                       value={relatedType}
                       onChange={(e) => setRelatedType(e.target.value)}
                       className="w-full rounded-xl border border-[#ECE0D6] bg-[#FAF6F0] px-3 py-2 text-xs"
@@ -1011,7 +1012,7 @@ export const SequencesPage: React.FC = () => {
                       <option value="lead">Lead</option>
                       <option value="deal">Deal</option>
                       <option value="company">Company</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-[#1A1A1A] block mb-1">Record ID (Optional)</label>

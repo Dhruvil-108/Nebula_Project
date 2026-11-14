@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -97,17 +98,17 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
       <div className="flex min-h-screen items-center justify-center p-4">
         {/* Backdrop */}
-        <div onClick={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
+        <div onClick={onClose} className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] transition-opacity" />
 
         {/* Modal Dialog */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-orange-200 space-y-5"
+          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-600 text-white text-xs font-bold shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-orange-200" />
@@ -123,13 +124,13 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
           </div>
 
           {/* Mode Switcher */}
-          <div className="flex rounded-xl bg-orange-50/60 p-1 border border-orange-100">
+          <div className="flex rounded-xl bg-slate-100 p-1 border border-slate-200">
             <button
               type="button"
               onClick={() => setMode('draft')}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 mode === 'draft'
-                  ? 'bg-white text-orange-700 shadow-2xs font-bold'
+                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-800'
               }`}
             >
@@ -140,7 +141,7 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
               onClick={() => setMode('reply')}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                 mode === 'reply'
-                  ? 'bg-white text-orange-700 shadow-2xs font-bold'
+                  ? 'bg-white text-slate-900 shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-800'
               }`}
             >
@@ -210,7 +211,7 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Desired Tone</label>
-                <select
+                <ThemedSelect
                   value={tone}
                   onChange={(e) => setTone(e.target.value)}
                   className="w-full text-xs rounded-xl border border-orange-200 p-2.5 text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-orange-500 bg-white"
@@ -219,7 +220,7 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
                   <option value="friendly">Friendly & Warm</option>
                   <option value="persuasive">Persuasive & Direct</option>
                   <option value="concise">Concise & Executive</option>
-                </select>
+                </ThemedSelect>
               </div>
             </div>
 
@@ -256,7 +257,7 @@ export const EmailAssistModal: React.FC<EmailAssistModalProps> = ({
                 onDismiss={() => handleFeedback('dismissed')}
                 acceptLabel={copied ? 'Copied & Accepted' : 'Accept & Copy'}
               >
-                <div className="my-2 p-3 rounded-xl bg-white border border-orange-200 text-xs space-y-2">
+                <div className="my-2 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs space-y-2">
                   <div className="border-b border-slate-100 pb-1.5">
                     <span className="text-slate-500 font-semibold">Subject: </span>
                     <span className="font-bold text-slate-800">{result.subject}</span>

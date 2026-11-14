@@ -150,49 +150,11 @@ Available categories to choose for 'suggestedCategory': ${JSON.stringify(categor
         };
       }
     } catch (err) {
-      console.warn('Gemini vision API error, switching to honest fallback:', err.message);
+      console.error('Receipt vision API error:', err.message);
     }
   }
 
-  // Honest Fallback: Never invent realistic numbers or merchant guesses
-  const latencyMs = Date.now() - startTime;
-  const fallbackOutput = {
-    merchant: '',
-    expenseDate: new Date().toISOString().split('T')[0],
-    amount: 0,
-    taxAmount: 0,
-    currency: 'USD',
-    description: '',
-    suggestedCategory: categoryNames.length ? categoryNames[0] : 'General',
-    confidence: 0,
-    isAiExtracted: false,
-    isFallback: true,
-    needsManualReview: true,
-    notice: 'AI extraction unavailable. Please enter details manually.',
-  };
-
-  if (organizationId) {
-    await AiRun.create({
-      organizationId,
-      userId,
-      task: 'expense_receipt_scan',
-      promptVersion: 'v2',
-      model: 'fallback',
-      provider: 'fallback',
-      inputHash,
-      output: fallbackOutput,
-      latencyMs,
-      entityType: 'ExpenseClaim',
-      entityId: claimId || null,
-    }).catch(() => {});
-  }
-
-  return {
-    success: true,
-    provider: 'fallback',
-    model: 'honest_fallback',
-    extractedData: fallbackOutput,
-  };
+  throw new Error('AI receipt scan failed: AI service did not extract transaction details from receipt image.');
 }
 
 /**
@@ -226,8 +188,8 @@ async function parseNaturalLanguageExpense({
   }
 
   const startTime = Date.now();
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = DEFAULT_MODEL;
+  const apiKey = process.env.GROQ_API_KEY;
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   const inputHash = hashInput(text || '');
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -253,16 +215,25 @@ Output ONLY a valid raw JSON object without markdown or conversational wrappers 
 }`;
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        'https://api.groq.com/openai/v1/chat/completions',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              temperature: 0.2,
-            },
+            model,
+            messages: [
+              {
+                role: 'system',
+                content: 'You are an enterprise expense parsing assistant. Output strictly pure, valid JSON.',
+              },
+              { role: 'user', content: prompt },
+            ],
+            response_format: { type: 'json_object' },
+            reasoning_format: 'hidden',
+            temperature: 0.2,
           }),
         }
       );
@@ -271,7 +242,7 @@ Output ONLY a valid raw JSON object without markdown or conversational wrappers 
 
       if (response.ok) {
         const json = await response.json();
-        const responseText = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+        const responseText = json.choices?.[0]?.message?.content?.trim() || '';
         const cleanJson = responseText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
         const parsed = JSON.parse(cleanJson);
 
@@ -282,7 +253,7 @@ Output ONLY a valid raw JSON object without markdown or conversational wrappers 
             task: 'natural_language_expense_parse',
             promptVersion: 'v1',
             model,
-            provider: 'gemini',
+            provider: 'groq',
             inputHash,
             output: parsed,
             latencyMs,
@@ -291,7 +262,7 @@ Output ONLY a valid raw JSON object without markdown or conversational wrappers 
 
         return {
           success: true,
-          provider: 'gemini',
+          provider: 'groq',
           model,
           parsedData: {
             merchant: parsed.merchant || 'General Merchant',
@@ -306,38 +277,15 @@ Output ONLY a valid raw JSON object without markdown or conversational wrappers 
           },
         };
       }
+      const errBody = await response.text().catch(() => '');
+      throw new Error(`Groq API returned HTTP ${response.status}: ${errBody}`);
     } catch (err) {
-      console.warn('Gemini text parser error, falling back to heuristic:', err.message);
+      console.error('[parseNaturalLanguageExpense] Groq error:', err.message);
+      throw new Error(`AI natural language parsing failed: ${err.message}`);
     }
   }
 
-  // Heuristic regex fallback for offline/no-key mode
-  const clean = text ? text.trim() : '';
-  const amountMatch = clean.match(/(?:[$€£₹]|USD|EUR|GBP|INR)?\s*(\d+(?:\.\d{1,2})?)\s*(?:USD|EUR|GBP|INR)?/i);
-  const foundAmount = amountMatch ? parseFloat(amountMatch[1]) : 0;
-
-  let foundCurrency = 'USD';
-  if (/€|EUR/i.test(clean)) foundCurrency = 'EUR';
-  else if (/£|GBP/i.test(clean)) foundCurrency = 'GBP';
-  else if (/₹|INR/i.test(clean)) foundCurrency = 'INR';
-
-  return {
-    success: true,
-    provider: 'heuristic_fallback',
-    model: 'regex',
-    parsedData: {
-      merchant: clean.split(' ')[0] || 'Expense',
-      amount: foundAmount,
-      currency: foundCurrency,
-      expenseDate: todayStr,
-      description: clean,
-      suggestedCategory: categoryNames[0] || 'General',
-      isBillable: /client|customer/i.test(clean),
-      clientName: '',
-      confidence: foundAmount > 0 ? 0.5 : 0.2,
-      isFallback: true,
-    },
-  };
+  throw new Error('AI natural language parsing failed: GROQ_API_KEY missing or empty input.');
 }
 
 module.exports = {

@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -337,7 +338,7 @@ export const InventoryMovementsPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <select
+              <ThemedSelect
                 value={selectedTxType}
                 onChange={(e) => {
                   setSelectedTxType(e.target.value);
@@ -354,9 +355,9 @@ export const InventoryMovementsPage: React.FC = () => {
                 <option value="adjustment_out">Adjustment (-)</option>
                 <option value="cycle_count_variance">Cycle Count Variance</option>
                 <option value="reversal">Reversal</option>
-              </select>
+              </ThemedSelect>
 
-              <select
+              <ThemedSelect
                 value={selectedWarehouseId}
                 onChange={(e) => {
                   setSelectedWarehouseId(e.target.value);
@@ -370,7 +371,7 @@ export const InventoryMovementsPage: React.FC = () => {
                     {w.name}
                   </option>
                 ))}
-              </select>
+              </ThemedSelect>
             </div>
           </div>
 
@@ -552,7 +553,7 @@ export const InventoryMovementsPage: React.FC = () => {
               />
             </div>
 
-            <select
+            <ThemedSelect
               value={balanceWarehouseId}
               onChange={(e) => setBalanceWarehouseId(e.target.value)}
               className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500/20 w-full sm:w-auto"
@@ -563,7 +564,7 @@ export const InventoryMovementsPage: React.FC = () => {
                   {w.name}
                 </option>
               ))}
-            </select>
+            </ThemedSelect>
           </div>
 
           {/* Balances Table */}

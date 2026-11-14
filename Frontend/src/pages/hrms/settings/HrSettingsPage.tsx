@@ -1,3 +1,4 @@
+import ThemedSelect from '../../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -615,7 +616,7 @@ export default function HrSettingsPage() {
                 />
               </div>
 
-              <select
+              <ThemedSelect
                 value={auditActionFilter}
                 onChange={(e) => setAuditActionFilter(e.target.value)}
                 className="px-3 py-1.5 text-xs rounded-xl border border-[#ECE0D6] bg-white text-[#1A1A1A] focus:outline-none"
@@ -626,7 +627,7 @@ export default function HrSettingsPage() {
                 <option value="leave.rejected">Leave Rejections</option>
                 <option value="settings.update">Settings Updates</option>
                 <option value="document.upload">Document Uploads</option>
-              </select>
+              </ThemedSelect>
 
               <button
                 onClick={() => refetchAudit()}

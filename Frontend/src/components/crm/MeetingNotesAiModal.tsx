@@ -147,17 +147,17 @@ export const MeetingNotesAiModal: React.FC<MeetingNotesAiModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
       <div className="flex min-h-screen items-center justify-center p-4">
         {/* Backdrop */}
-        <div onClick={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
+        <div onClick={onClose} className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] transition-opacity" />
 
         {/* Modal Dialog */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-orange-200 space-y-5"
+          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-600 text-white text-xs font-bold shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5 text-orange-200" />
@@ -215,7 +215,7 @@ export const MeetingNotesAiModal: React.FC<MeetingNotesAiModalProps> = ({
                 onDismiss={handleDismiss}
                 acceptLabel="Accept & Create Tasks"
               >
-                <div className="my-2 p-3 rounded-xl bg-white border border-orange-200/80 space-y-3 text-xs">
+                <div className="my-2 p-3 rounded-xl bg-slate-50/80 border border-slate-100 space-y-3 text-xs">
                   {/* Summary */}
                   <div>
                     <h4 className="font-bold text-slate-800">Executive Summary:</h4>
@@ -234,11 +234,11 @@ export const MeetingNotesAiModal: React.FC<MeetingNotesAiModalProps> = ({
                       {result.actionItems.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-2 rounded-lg bg-orange-50/50 border border-orange-100 flex items-center justify-between gap-2"
+                          className="p-2 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-2 shadow-2xs"
                         >
                           <span className="font-medium text-slate-800">{item.title}</span>
                           <div className="flex items-center gap-2 text-[10px]">
-                            <span className="capitalize px-1.5 py-0.5 rounded-sm bg-orange-100 text-orange-800 font-bold">
+                            <span className="capitalize px-1.5 py-0.5 rounded-sm bg-orange-50 text-orange-700 border border-orange-200 font-bold">
                               {item.priority}
                             </span>
                             <span className="text-slate-500">In {item.dueDateDaysFromNow}d</span>

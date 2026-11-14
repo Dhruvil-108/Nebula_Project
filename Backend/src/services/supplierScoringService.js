@@ -159,7 +159,8 @@ class SupplierScoringService {
 
     // AI Executive SWOT & Recommendation
     let aiSummary = '';
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
+    const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
     if (apiKey) {
       try {
         const prompt = `You are a Chief Procurement Officer evaluating a corporate supplier.
@@ -178,30 +179,44 @@ Provide a 3-bullet executive evaluation covering:
 Do not use markdown headers. Output plain bullet points.`;
 
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODEL}:generateContent?key=${apiKey}`,
+          'https://api.groq.com/openai/v1/chat/completions',
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${apiKey}`,
+            },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
+              model,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are an executive procurement intelligence AI. Output plain bullet points.',
+                },
+                { role: 'user', content: prompt },
+              ],
+              reasoning_format: 'hidden',
+              temperature: 0.2,
             }),
           }
         );
 
         if (response.ok) {
           const resJson = await response.json();
-          aiSummary = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+          aiSummary = resJson.choices?.[0]?.message?.content?.trim() || '';
+        } else {
+          const errText = await response.text().catch(() => '');
+          throw new Error(`Groq API returned HTTP ${response.status}: ${errText}`);
         }
       } catch (err) {
-        // Fallback below
+        console.error('[supplierScoringService] Groq error:', err.message);
+        throw new Error(`AI Supplier scoring failed: ${err.message}`);
       }
     }
 
     if (!aiSummary) {
-      aiSummary =
-        `• **Strengths**: Consistent delivery fulfillment with an on-time rate of ${onTimeRate.toFixed(1)}% and ${acceptanceRate.toFixed(1)}% acceptance.\n` +
-        `• **Risks**: Price variance against approved POs averages ${avgPriceVariance.toFixed(1)}%, requiring periodic 3-way match scrutiny.\n` +
-        `• **Strategy**: Maintain ${tier.split(' - ')[0]} allocation. Consider negotiating a volume rebate or extended payment terms.`;
+      throw new Error('AI Supplier scoring failed: Groq API key is missing or model returned empty summary.');
     }
 
     // Optionally update supplier rating field

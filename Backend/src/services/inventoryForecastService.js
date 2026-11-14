@@ -109,7 +109,7 @@ class InventoryForecastService {
           forecastPoints: pyData.forecastPoints || [],
           aiRecommendation: {
             explanation: pyData.recommendedAction,
-            confidence: pyRes.meta?.isFallback ? 0.70 : 0.95,
+            confidence: 0.95,
             suggestedAction: pyData.isStockoutRisk ? 'create_purchase_requisition' : 'monitor',
           },
         };
@@ -166,7 +166,8 @@ class InventoryForecastService {
     let aiExplanation = '';
     let aiConfidence = 0.90;
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
+    const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
     if (apiKey) {
       try {
         const prompt = `You are an expert supply chain and inventory planning consultant.
@@ -186,37 +187,48 @@ Provide a concise, professional 2-3 sentence executive recommendation explaining
 Do not use markdown headers. Output plain text.`;
 
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODEL}:generateContent?key=${apiKey}`,
+          'https://api.groq.com/openai/v1/chat/completions',
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${apiKey}`,
+            },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
+              model,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are an expert supply chain and inventory planning consultant. Output plain text.',
+                },
+                { role: 'user', content: prompt },
+              ],
+              reasoning_format: 'hidden',
+              temperature: 0.2,
             }),
           }
         );
 
         if (response.ok) {
           const resJson = await response.json();
-          const text = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          const text = resJson.choices?.[0]?.message?.content?.trim();
           if (text) {
             aiExplanation = text;
             aiConfidence = 0.95;
           }
+        } else {
+          const errText = await response.text().catch(() => '');
+          throw new Error(`Groq API returned HTTP ${response.status}: ${errText}`);
         }
       } catch (err) {
-        // Fallback to deterministic narrative
+        console.error('[inventoryForecastService] Groq error:', err.message);
+        throw new Error(`Inventory AI forecast failed: ${err.message}`);
       }
     }
 
     if (!aiExplanation) {
-      if (urgency === 'critical') {
-        aiExplanation = `CRITICAL ALERT: Current stock (${currentOnHand} ${item.unitOfMeasure}) provides only ${daysOfSupply} days of buffer against a ${leadTimeDays}-day supplier lead time. Stockout is imminent without an immediate expedited reorder of ${recommendedOrderQty} ${item.unitOfMeasure}.`;
-      } else if (urgency === 'high') {
-        aiExplanation = `Stock is approaching reorder threshold with an average run-rate of ${dailyRunRate.toFixed(1)} units/day. Initiating procurement of ${recommendedOrderQty} ${item.unitOfMeasure} on or before ${suggestedReorderDate.toLocaleDateString()} will prevent buffer breach.`;
-      } else {
-        aiExplanation = `Inventory levels are currently healthy with ${daysOfSupply} days of supply on hand. Maintain standard replenishment cycle and schedule next purchase order review for ${suggestedReorderDate.toLocaleDateString()}.`;
-      }
+      throw new Error('Inventory AI forecast failed: Groq API key is missing or model returned empty narrative.');
     }
 
     const latencyMs = Date.now() - startTime;

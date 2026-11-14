@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, PackageCheck, AlertCircle, FileText, CheckCircle2, Building2 } from 'lucide-react';
@@ -189,7 +190,7 @@ export const CreateGrnModal: React.FC<CreateGrnModalProps> = ({
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Select Purchase Order <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={selectedPoId}
                   onChange={(e) => handlePoChange(e.target.value)}
@@ -203,7 +204,7 @@ export const CreateGrnModal: React.FC<CreateGrnModalProps> = ({
                         {p.poNumber} — {p.supplierId?.name} ({p.status})
                       </option>
                     ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -308,7 +309,7 @@ export const CreateGrnModal: React.FC<CreateGrnModalProps> = ({
 
                         <div className="col-span-6 md:col-span-3">
                           <label className="block text-[10px] font-semibold text-slate-500 uppercase">Destination Bin</label>
-                          <select
+                          <ThemedSelect
                             value={line.binId}
                             onChange={(e) => updateLine(idx, 'binId', e.target.value)}
                             className="w-full px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white focus:ring-emerald-500"
@@ -319,7 +320,7 @@ export const CreateGrnModal: React.FC<CreateGrnModalProps> = ({
                                 {b.binCode}
                               </option>
                             ))}
-                          </select>
+                          </ThemedSelect>
                         </div>
                       </div>
 

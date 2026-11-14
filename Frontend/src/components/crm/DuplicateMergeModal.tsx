@@ -63,17 +63,17 @@ export const DuplicateMergeModal: React.FC<DuplicateMergeModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
       <div className="flex min-h-screen items-center justify-center p-4">
         {/* Backdrop */}
-        <div onClick={onClose} className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
+        <div onClick={onClose} className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] transition-opacity" />
 
         {/* Modal Dialog */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-orange-200 space-y-5"
+          className="relative w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 space-y-5"
         >
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-orange-100">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-600 text-white text-xs font-bold shadow-2xs">
                 <Copy className="w-3.5 h-3.5 text-orange-200" />
@@ -116,7 +116,7 @@ export const DuplicateMergeModal: React.FC<DuplicateMergeModalProps> = ({
                   {dupData.duplicates.map((dup, idx) => (
                     <div
                       key={dup.candidateId || idx}
-                      className="p-3 rounded-xl border border-orange-200 bg-white space-y-2 text-xs"
+                      className="p-3 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-slate-800">{dup.name}</span>

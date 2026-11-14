@@ -14,8 +14,8 @@ const AiRun = require('../models/AiRun');
 const { scopedFilter } = require('../middleware/tenant');
 const AiPythonClient = require('./aiPythonClient');
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-const GEMINI_TIMEOUT_MS = parseInt(process.env.GEMINI_TIMEOUT_MS, 10) || 4000;
+const DEFAULT_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const GROQ_TIMEOUT_MS = parseInt(process.env.GROQ_TIMEOUT_MS, 10) || 15000;
 
 // ─────────────────────────────────────────────────────────
 // Caching & Rate Limiting Infrastructure
@@ -58,45 +58,55 @@ function sanitizeInput(str) {
 // ─────────────────────────────────────────────────────────
 // Universal Gemini JSON API Caller with Strict Schema Validation
 // ─────────────────────────────────────────────────────────
-async function callGeminiJson({ prompt, schema, organizationId, task, userId }) {
+// Universal Groq JSON API Caller with Strict Schema Validation
+// ─────────────────────────────────────────────────────────
+async function callGroqJson({ prompt, schema, organizationId, task, userId }) {
   const hash = crypto.createHash('sha256').update(prompt).digest('hex');
   const cached = aiCache.get(hash);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
     return { data: cached.data, isRulesFallback: false, inputHash: hash };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
-    return { data: null, isRulesFallback: true, inputHash: hash };
+    throw new Error('Groq API Key (GROQ_API_KEY) is missing or unconfigured. Please set GROQ_API_KEY in environment.');
   }
 
   if (organizationId) {
     // Check if CRM AI is enabled in CrmSettings
     const settings = await CrmSettings.findOne({ organizationId }).lean();
     if (settings && settings.aiEnabled === false) {
-      return { data: null, isRulesFallback: true, inputHash: hash };
+      throw new Error('CRM AI features are disabled in organization settings.');
     }
 
     if (!checkTenantRateLimit(organizationId)) {
-      console.warn(`[CrmAiService] Tenant rate limit reached for org: ${organizationId}`);
-      return { data: null, isRulesFallback: true, inputHash: hash };
+      throw new Error(`Tenant rate limit exceeded for organization: ${organizationId} (max ${MAX_REQUESTS_PER_WINDOW} req/min).`);
     }
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODEL}:generateContent?key=${apiKey}`;
+  const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS);
 
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
+        model: DEFAULT_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an enterprise CRM AI engine. Respond strictly with pure, valid JSON matching the required schema.',
+          },
+          { role: 'user', content: prompt },
+        ],
+        response_format: { type: 'json_object' },
+        reasoning_format: 'hidden',
+        temperature: 0.2,
       }),
       signal: controller.signal,
     });
@@ -104,15 +114,28 @@ async function callGeminiJson({ prompt, schema, organizationId, task, userId }) 
     clearTimeout(timeoutId);
 
     if (!response.ok) {
-      console.warn(`[CrmAiService] Gemini returned HTTP ${response.status}`);
-      return { data: null, isRulesFallback: true, inputHash: hash };
+      const errText = await response.text().catch(() => '');
+      let errMsg = `Groq API returned HTTP ${response.status}`;
+      try {
+        const parsedErr = JSON.parse(errText);
+        errMsg = parsedErr.error?.message || parsedErr.message || errMsg;
+      } catch {
+        if (errText) errMsg += `: ${errText.slice(0, 200)}`;
+      }
+      throw new Error(errMsg);
     }
 
     const json = await response.json();
-    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return { data: null, isRulesFallback: true, inputHash: hash };
+    const rawText = json.choices?.[0]?.message?.content;
+    if (!rawText) throw new Error('Groq returned empty completion content.');
 
-    const parsed = JSON.parse(rawText);
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+      parsed = JSON.parse(cleaned);
+    }
 
     // Validate with Zod schema if provided
     let validated = parsed;
@@ -120,8 +143,7 @@ async function callGeminiJson({ prompt, schema, organizationId, task, userId }) 
       const result = schema.safeParse(parsed);
       if (!result.success) {
         console.warn(`[CrmAiService] Schema validation warning for task ${task}:`, result.error.issues);
-        // If validation fails, return null so rule fallback takes over safely
-        return { data: null, isRulesFallback: true, inputHash: hash };
+        throw new Error(`AI response failed schema validation: ${result.error.issues.map((i) => i.message).join(', ')}`);
       }
       validated = result.data;
     }
@@ -131,13 +153,24 @@ async function callGeminiJson({ prompt, schema, organizationId, task, userId }) 
 
     // Audit log AI run
     if (organizationId) {
+      const usage = json.usage || {};
+      const tokensIn = usage.prompt_tokens || 0;
+      const tokensOut = usage.completion_tokens || 0;
+      const totalTokens = tokensIn + tokensOut;
+      const costUsd = Number(((tokensIn * 0.59 + tokensOut * 0.79) / 1000000).toFixed(6));
+
       AiRun.create({
         organizationId,
         userId: userId || null,
         task: `crm_${task}`,
-        provider: 'gemini',
+        module: 'crm',
+        provider: 'groq',
         model: DEFAULT_MODEL,
         inputHash: hash,
+        tokensIn,
+        tokensOut,
+        totalTokens,
+        costUsd,
         status: 'success',
       }).catch(() => {});
     }
@@ -145,10 +178,12 @@ async function callGeminiJson({ prompt, schema, organizationId, task, userId }) 
     return { data: validated, isRulesFallback: false, inputHash: hash };
   } catch (err) {
     clearTimeout(timeoutId);
-    console.warn(`[CrmAiService] Gemini call failed for task ${task}:`, err.message);
-    return { data: null, isRulesFallback: true, inputHash: hash };
+    console.error(`[CrmAiService] Groq call failed for task ${task}:`, err.message);
+    throw new Error(`AI inference failed (${task}): ${err.message}`);
   }
 }
+
+const callGeminiJson = callGroqJson;
 
 // ─────────────────────────────────────────────────────────
 // Helper to Save/Upsert in AIInsight Collection
@@ -222,15 +257,15 @@ async function scoreLead({ lead, activities = [], organizationId, userId }) {
         whyExplanation: res.data.whyExplanation,
         data: res.data,
         inputHash: res.meta?.inputHash || '',
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       });
       return {
         ...res.data,
         insightId: insight?._id || null,
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       };
     } catch (err) {
-      console.warn('[crmAiService.scoreLead] Python service failed, rolling back to legacy Node logic:', err.message);
+      console.warn('[crmAiService.scoreLead] Python service error, attempting direct Groq API:', err.message);
     }
   }
 
@@ -265,7 +300,7 @@ Return ONLY a JSON matching:
 }
 `;
 
-  const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+  const { data: aiResult, inputHash } = await callGroqJson({
     prompt,
     schema: leadScoreSchema,
     organizationId,
@@ -273,68 +308,11 @@ Return ONLY a JSON matching:
     userId,
   });
 
-  let output;
-  if (aiResult) {
-    output = aiResult;
-  } else {
-    // Deterministic rules-only fallback
-    let score = 30;
-    const pos = [];
-    const neg = [];
-
-    if (lead.email) {
-      score += 20;
-      pos.push('Verified contact email available');
-    } else {
-      neg.push('Missing contact email address');
-    }
-
-    if (lead.phone) {
-      score += 15;
-      pos.push('Direct phone number provided');
-    } else {
-      neg.push('No phone number recorded');
-    }
-
-    if (lead.company && lead.company.trim().length > 1) {
-      score += 15;
-      pos.push(`Corporate affiliation: ${lead.company}`);
-    } else {
-      neg.push('Independent prospect without verified company record');
-    }
-
-    if (['referral', 'website'].includes(lead.source)) {
-      score += 15;
-      pos.push(`High-intent inbound source: ${lead.source}`);
-    } else {
-      score += 5;
-    }
-
-    if (activities.length > 0) {
-      score += 10;
-      pos.push(`${activities.length} engagement touchpoint(s) logged`);
-    } else {
-      neg.push('Zero touchpoints logged to date');
-    }
-
-    score = Math.min(100, Math.max(10, score));
-    const grade = score >= 80 ? 'A' : score >= 65 ? 'B' : score >= 45 ? 'C' : 'D';
-    const urgency = score >= 80 ? 'immediate' : score >= 65 ? 'high' : score >= 45 ? 'medium' : 'low';
-
-    output = {
-      qualificationScore: score,
-      grade,
-      positiveFactors: pos,
-      negativeFactors: neg,
-      recommendedUrgency: urgency,
-      talkingPoints: [
-        `Clarify core business objectives in ${lead.industry || 'their sector'}`,
-        'Confirm purchase authority and budget cycle timeline',
-        lead.phone ? `Call direct line: ${lead.phone}` : 'Request direct phone contact',
-      ],
-      whyExplanation: `Rule-based evaluation calculated from profile completeness (email, phone, company), source channel (${lead.source}), and engagement count (${activities.length}).`,
-    };
+  if (!aiResult) {
+    throw new Error('AI Lead Scoring failed: Groq model did not return a valid qualification score.');
   }
+
+  const output = aiResult;
 
   const insight = await persistAIInsight({
     organizationId,
@@ -347,13 +325,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -390,15 +368,15 @@ async function analyzeDealRisk({ deal, activities = [], organizationId, userId }
         whyExplanation: res.data.whyExplanation,
         data: res.data,
         inputHash: res.meta?.inputHash || '',
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       });
       return {
         ...res.data,
         insightId: insight?._id || null,
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       };
     } catch (err) {
-      console.warn('[crmAiService.analyzeDealRisk] Python service failed, rolling back to legacy Node logic:', err.message);
+      console.warn('[crmAiService.analyzeDealRisk] Python service error, attempting direct Groq API:', err.message);
     }
   }
 
@@ -451,7 +429,7 @@ Return ONLY a JSON matching:
 }
 `;
 
-  const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+  const { data: aiResult, inputHash } = await callGroqJson({
     prompt,
     schema: dealRiskSchema,
     organizationId,
@@ -459,59 +437,15 @@ Return ONLY a JSON matching:
     userId,
   });
 
-  let output;
-  if (aiResult) {
-    output = {
-      ...aiResult,
-      daysInCurrentStage,
-      daysSinceActivity: daysSinceActivity === 999 ? null : daysSinceActivity,
-    };
-  } else {
-    // Deterministic rules-only fallback
-    const stalled = (daysInCurrentStage > 14 || daysSinceActivity > 10) && !['won', 'lost'].includes(deal.stage);
-    let winProb = deal.stage === 'won' ? 100 : deal.stage === 'lost' ? 0 : isLateStage ? 70 : 40;
-    if (activities.length > 5) winProb += 10;
-    if (stalled) winProb -= 25;
-    winProb = Math.min(95, Math.max(5, winProb));
-
-    const risks = [];
-    if (stalled) risks.push(`Deal has lingered in ${deal.stage} for ${daysInCurrentStage} days with no recent engagement`);
-    if (!deal.contactId) risks.push('No champion/stakeholder contact assigned');
-    if (deal.amount > 50000 && activities.length < 3) risks.push('High deal value with low touchpoint velocity');
-    if (deal.expectedCloseDate && new Date(deal.expectedCloseDate) < now && !['won', 'lost'].includes(deal.stage)) {
-      risks.push('Expected close date has already elapsed');
-    }
-
-    const strengths = [
-      `Opportunity progressed to "${deal.stage}" stage`,
-      deal.companyId?.name ? `Linked to verified corporate entity ${deal.companyId.name}` : 'Identified pipeline opportunity',
-    ];
-    if (activities.length > 3) strengths.push(`${activities.length} recorded stakeholder interactions`);
-
-    const health = deal.stage === 'won' ? 100 : deal.stage === 'lost' ? 0 : stalled ? 35 : risks.length === 0 ? 85 : 60;
-
-    output = {
-      winProbability: winProb,
-      healthScore: health,
-      sentiment: health >= 75 ? 'positive' : health <= 45 ? 'at_risk' : 'neutral',
-      isStalled: stalled,
-      stalledReason: stalled
-        ? `No recent activity in the last ${daysSinceActivity === 999 ? 'all' : daysSinceActivity} days while residing in "${deal.stage}" for ${daysInCurrentStage} days.`
-        : 'Deal is progressing normally along expected stage velocity.',
-      riskFlags: risks,
-      keyStrengths: strengths,
-      nextBestAction: !deal.contactId
-        ? 'Assign primary decision-maker contact to opportunity.'
-        : stalled
-        ? 'Dispatch re-engagement outreach with updated executive briefing.'
-        : isLateStage
-        ? 'Schedule commercial review to resolve contractual terms.'
-        : 'Conduct discovery demo with buying committee.',
-      whyExplanation: `Rule-based diagnostic based on ${daysInCurrentStage} days in "${deal.stage}", ${activities.length} activities, and close date timing.`,
-      daysInCurrentStage,
-      daysSinceActivity: daysSinceActivity === 999 ? null : daysSinceActivity,
-    };
+  if (!aiResult) {
+    throw new Error('AI Deal Risk analysis failed: Groq model did not return a valid risk assessment.');
   }
+
+  const output = {
+    ...aiResult,
+    daysInCurrentStage,
+    daysSinceActivity: daysSinceActivity === 999 ? null : daysSinceActivity,
+  };
 
   const insight = await persistAIInsight({
     organizationId,
@@ -524,14 +458,14 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     dealId: deal._id,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -592,7 +526,7 @@ async function getNextBestAction({
         whyExplanation: res.data.rationale,
         data: res.data,
         inputHash: res.meta?.inputHash || '',
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       });
       const dueDate = new Date();
       dueDate.setDate(dueDate.getDate() + (res.data.suggestedDueDateDays || 2));
@@ -600,10 +534,10 @@ async function getNextBestAction({
         ...res.data,
         suggestedDueDate: dueDate.toISOString(),
         insightId: insight?._id || null,
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       };
     } catch (err) {
-      console.warn('[crmAiService.getNextBestAction] Python service failed, rolling back to legacy Node logic:', err.message);
+      console.warn('[crmAiService.getNextBestAction] Python service error, attempting direct Groq API:', err.message);
     }
   }
 
@@ -635,7 +569,7 @@ Return ONLY a JSON matching:
 }
 `;
 
-  const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+  const { data: aiResult, inputHash } = await callGroqJson({
     prompt,
     schema: nextBestActionSchema,
     organizationId,
@@ -643,82 +577,16 @@ Return ONLY a JSON matching:
     userId,
   });
 
-  let output;
-  if (aiResult) {
-    output = aiResult;
-  } else {
-    // Deterministic rules-only fallback
-    if (entityType === 'lead') {
-      if (stageOrStatus === 'new') {
-        output = {
-          title: `Initiate first-touch phone or email outreach to ${entityName}`,
-          actionType: 'email',
-          priority: 'high',
-          suggestedDueDateDays: 1,
-          suggestedContent: `Send introductory email and assess core operational pain points for ${entityName}.`,
-          rationale: 'Inbound leads convert 8x faster when contacted within the first 24 hours of creation.',
-          confidence: 85,
-        };
-      } else {
-        output = {
-          title: `Schedule discovery call to qualify budget and authority with ${entityName}`,
-          actionType: 'call',
-          priority: 'medium',
-          suggestedDueDateDays: 3,
-          suggestedContent: 'Review solution requirements and confirm decision timeframe.',
-          rationale: 'Lead has been contacted; immediate goal is advancing to qualified status.',
-          confidence: 80,
-        };
-      }
-    } else if (entityType === 'deal') {
-      if (stageOrStatus === 'proposal') {
-        output = {
-          title: `Follow up on formal proposal with ${entityName}`,
-          actionType: 'meeting',
-          priority: 'high',
-          suggestedDueDateDays: 2,
-          suggestedContent: 'Schedule 20-min proposal walkthrough to answer technical and pricing questions.',
-          rationale: 'Proposals with live walkthroughs close at a 42% higher rate than static PDFs.',
-          confidence: 88,
-        };
-      } else if (stageOrStatus === 'negotiation') {
-        output = {
-          title: `Review commercial and legal terms with buyer for ${entityName}`,
-          actionType: 'call',
-          priority: 'urgent',
-          suggestedDueDateDays: 1,
-          suggestedContent: 'Clarify payment terms, discount schedule, and contract redlines.',
-          rationale: 'Active negotiation requires daily velocity to avoid end-of-quarter pushback.',
-          confidence: 90,
-        };
-      } else {
-        output = {
-          title: `Log technical discovery & share customer case study for ${entityName}`,
-          actionType: 'task',
-          priority: 'medium',
-          suggestedDueDateDays: 3,
-          suggestedContent: 'Assemble tailored ROI deck highlighting peer success in their sector.',
-          rationale: 'Building stakeholder consensus early reduces pipeline slip in later stages.',
-          confidence: 75,
-        };
-      }
-    } else {
-      output = {
-        title: `Conduct executive check-in with ${entityName}`,
-        actionType: 'email',
-        priority: 'medium',
-        suggestedDueDateDays: 4,
-        suggestedContent: 'Check on system adoption and explore expansion opportunities.',
-        rationale: 'Proactive account touchpoints minimize churn risk and uncover expansion opportunities.',
-        confidence: 75,
-      };
-    }
+  if (!aiResult) {
+    throw new Error('AI Next Best Action failed: Groq model did not return a valid recommendation.');
   }
+
+  const output = aiResult;
 
   const dueDate = new Date();
   dueDate.setDate(dueDate.getDate() + (output.suggestedDueDateDays || 2));
 
-    const insight = await persistAIInsight({
+  const insight = await persistAIInsight({
     organizationId,
     userId,
     insightType: 'next_best_action',
@@ -729,14 +597,14 @@ Return ONLY a JSON matching:
     whyExplanation: output.rationale,
     data: { ...output, suggestedDueDate: dueDate.toISOString() },
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     suggestedDueDate: dueDate.toISOString(),
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -778,10 +646,10 @@ async function assistEmailDraftOrReply({
       });
       return {
         ...res.data,
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       };
     } catch (err) {
-      console.warn('[crmAiService.assistEmailDraftOrReply] Python service failed, rolling back to legacy Node logic:', err.message);
+      console.warn('[crmAiService.assistEmailDraftOrReply] Python service error, attempting direct Groq API:', err.message);
     }
   }
 
@@ -808,7 +676,7 @@ Return ONLY a JSON matching:
 }
 `;
 
-  const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+  const { data: aiResult, inputHash } = await callGroqJson({
     prompt,
     schema: emailAssistSchema,
     organizationId,
@@ -816,29 +684,11 @@ Return ONLY a JSON matching:
     userId,
   });
 
-  let output;
-  if (aiResult) {
-    output = aiResult;
-  } else {
-    // Deterministic rules-only fallback
-    if (mode === 'reply') {
-      output = {
-        subject: `Re: ${context || 'Following up on our discussion'}`,
-        body: `Hi ${recipientName || 'there'},\n\nThank you for getting back to me.\n\nRegarding your note: I appreciate you sharing those details. We can certainly align our solution with ${goal || 'your core operational requirements'}.\n\nWould you have 15 minutes this week for a brief call to finalize the details and next steps?\n\nBest regards,\nSales & Account Management Team`,
-        tone,
-        keyPointsCovered: ['Acknowledged incoming message', 'Addressed stated requirement', 'Clear call to action for 15-min call'],
-        whyExplanation: 'Rule-based reply template designed to maintain momentum with clear scheduling CTA.',
-      };
-    } else {
-      output = {
-        subject: `Nebula Hub & ${companyName || 'Your Team'} — Accelerating Performance`,
-        body: `Hi ${recipientName || 'there'},\n\nI hope your week is off to a great start.\n\nFollowing up on our discussions regarding ${context || 'your business operations'}, I wanted to highlight how Nebula Hub helps enterprises streamline workflows and accelerate revenue.\n\nWould you be open to a 15-minute introductory call this Thursday or Friday to explore ${goal || 'how we can partner together'}?\n\nBest regards,\nEnterprise Solutions Team`,
-        tone,
-        keyPointsCovered: ['Value proposition introduction', 'Reference to business context', 'Frictionless meeting request'],
-        whyExplanation: 'Standard executive outreach template optimized for decision-maker response rates.',
-      };
-    }
+  if (!aiResult) {
+    throw new Error('AI Email Assist failed: Groq model did not return an email draft.');
   }
+
+  const output = aiResult;
 
   const insight = await persistAIInsight({
     organizationId,
@@ -851,13 +701,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -893,10 +743,10 @@ async function extractMeetingNotes({ notes, dealOrLeadContext = {}, organization
       });
       return {
         ...res.data,
-        isRulesFallback: Boolean(res.meta?.isFallback),
+        isRulesFallback: false,
       };
     } catch (err) {
-      console.warn('[crmAiService.extractMeetingNotes] Python service failed, rolling back to legacy Node logic:', err.message);
+      console.warn('[crmAiService.extractMeetingNotes] Python service error, attempting direct Groq API:', err.message);
     }
   }
 
@@ -936,7 +786,7 @@ Return ONLY a JSON matching:
 }
 `;
 
-  const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+  const { data: aiResult, inputHash } = await callGroqJson({
     prompt,
     schema: meetingNotesSchema,
     organizationId,
@@ -944,59 +794,11 @@ Return ONLY a JSON matching:
     userId,
   });
 
-  let output;
-  if (aiResult) {
-    output = aiResult;
-  } else {
-    // Deterministic rules-only fallback
-    const lower = notes.toLowerCase();
-    const lines = notes.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const discussionPoints = lines.slice(0, 4);
-
-    const actionItems = [];
-    lines.forEach((line) => {
-      if (/todo|action|follow[- ]?up|send|call|share|schedule/i.test(line)) {
-        actionItems.push({
-          title: line.replace(/^[-*•\d.]+\s*/, ''),
-          priority: /urgent|asap|crucial/i.test(line) ? 'urgent' : 'medium',
-          dueDateDaysFromNow: 2,
-          assigneeSuggestion: 'Account Executive',
-        });
-      }
-    });
-
-    if (actionItems.length === 0) {
-      actionItems.push({
-        title: 'Send recap email with agreed discussion points and timeline',
-        priority: 'high',
-        dueDateDaysFromNow: 1,
-        assigneeSuggestion: 'Account Executive',
-      });
-    }
-
-    let suggestedStage = null;
-    let stageReason = 'Maintain current stage pending next interaction.';
-    if (lower.includes('proposal') || lower.includes('quote') || lower.includes('pricing')) {
-      suggestedStage = 'proposal';
-      stageReason = 'Client requested formal pricing / proposal walkthrough.';
-    } else if (lower.includes('contract') || lower.includes('legal') || lower.includes('discount')) {
-      suggestedStage = 'negotiation';
-      stageReason = 'Commercial terms and legal review discussed.';
-    } else if (lower.includes('budget approved') || lower.includes('signed') || lower.includes('approved')) {
-      suggestedStage = 'won';
-      stageReason = 'Verbal agreement / approval confirmed during interaction.';
-    }
-
-    output = {
-      executiveSummary: lines.slice(0, 2).join(' ') || 'Meeting completed with client stakeholders.',
-      keyDiscussionPoints: discussionPoints.length ? discussionPoints : ['Reviewed operational requirements', 'Aligned on next milestones'],
-      actionItems,
-      suggestedStage,
-      stageProgressionReason: stageReason,
-      sentiment: lower.includes('concern') || lower.includes('delay') || lower.includes('competitor') ? 'neutral' : 'positive',
-      whyExplanation: 'Synthesized using keyword heuristics for actions (TODO, send, schedule) and stage progression triggers.',
-    };
+  if (!aiResult) {
+    throw new Error('AI Meeting Notes Extraction failed: Groq model did not return structured notes.');
   }
+
+  const output = aiResult;
 
   const insight = await persistAIInsight({
     organizationId,
@@ -1009,13 +811,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1082,7 +884,7 @@ User Query inside <QUERY>:
 <QUERY>${sanitizeInput(prompt)}</QUERY>
 `;
 
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const { data: aiResult, inputHash } = await callGroqJson({
       prompt: systemPrompt,
       schema: askCrmFilterSchema,
       organizationId,
@@ -1096,40 +898,7 @@ User Query inside <QUERY>:
   }
 
   if (!filterSpec) {
-    // Deterministic rules-only query parser
-    const lower = prompt.toLowerCase();
-    let entity = 'deal';
-    if (lower.includes('lead') || lower.includes('prospect')) entity = 'lead';
-    else if (lower.includes('contact') || lower.includes('person') || lower.includes('email')) entity = 'contact';
-    else if (lower.includes('company') || lower.includes('account') || lower.includes('client')) entity = 'company';
-
-    const filters = {};
-    if (entity === 'deal') {
-      if (lower.includes('negotiation')) filters.stage = ['negotiation'];
-      else if (lower.includes('proposal')) filters.stage = ['proposal'];
-      else if (lower.includes('won')) filters.stage = ['won'];
-      else if (lower.includes('open') || lower.includes('active')) filters.stage = ['new', 'contacted', 'qualified', 'proposal', 'negotiation'];
-
-      const amountMatch = lower.match(/(\$|over|above|greater than|>)\s*(\d+)(k|thousand)?/i);
-      if (amountMatch) {
-        let val = parseInt(amountMatch[2], 10);
-        if (amountMatch[3]) val *= 1000;
-        filters.minAmount = val;
-      }
-    } else if (entity === 'lead') {
-      if (lower.includes('new')) filters.status = ['new'];
-      else if (lower.includes('qualified')) filters.status = ['qualified'];
-      if (lower.includes('referral')) filters.source = 'referral';
-      else if (lower.includes('website')) filters.source = 'website';
-    }
-
-    filterSpec = {
-      entity,
-      explanation: `Deterministic query parsed for ${entity} with criteria: ${JSON.stringify(filters)}`,
-      filters,
-      sort: entity === 'deal' ? { amount: -1 } : { createdAt: -1 },
-      limit: 20,
-    };
+    throw new Error('Ask CRM search failed: Groq model could not parse search filters.');
   }
 
   // ─────────────────────────────────────────────────────────
@@ -1211,7 +980,7 @@ User Query inside <QUERY>:
       sampleResults: results.slice(0, 5),
     },
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
@@ -1221,7 +990,7 @@ User Query inside <QUERY>:
     resultCount: results.length,
     results,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1352,6 +1121,8 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
+  let isRulesFallback = false;
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -1367,12 +1138,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.suggestDuplicatesAndMerge] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt,
       schema: duplicateMergeSchema,
       organizationId,
@@ -1380,57 +1151,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback
-    const duplicates = [];
-    preliminaryMatches.forEach((c) => {
-      const cEmail = (c.email || '').toLowerCase().trim();
-      const cPhone = (c.phone || '').replace(/\D/g, '');
-      const cName = (c.name || c.leadName || c.fullName || '').toLowerCase().trim();
-      const matchFields = [];
-      let score = 0;
-
-      if (targetEmail && cEmail && targetEmail === cEmail) {
-        matchFields.push('email');
-        score += 60;
-      }
-      if (targetPhone && cPhone && targetPhone === cPhone) {
-        matchFields.push('phone');
-        score += 30;
-      }
-      if (targetName && cName && targetName === cName) {
-        matchFields.push('name');
-        score += 25;
-      }
-
-      if (score >= 40) {
-        duplicates.push({
-          candidateId: String(c._id),
-          name: c.name || c.leadName || c.fullName || 'Candidate',
-          email: c.email || '',
-          company: c.company || '',
-          similarityScore: Math.min(100, score),
-          matchingFields: matchFields,
-          confidence: score >= 80 ? 'high' : score >= 55 ? 'medium' : 'low',
-          rationale: `Exact match detected on [${matchFields.join(', ')}].`,
-        });
-      }
-    });
-
-    output = {
-      duplicates,
-      recommendedPrimaryId: String(targetRecord._id),
-      recommendedMergedFields: {
-        phone: targetRecord.phone || duplicates[0]?.phone || '',
-        email: targetRecord.email || duplicates[0]?.email || '',
-      },
-      whyExplanation: `Rule-based deduplication scanned ${candidates.length} records; found ${duplicates.length} match(es) matching normalized email, phone, or name tokens.`,
-    };
+    throw new Error('AI Duplicate Detection failed: Groq model did not return duplicate suggestions.');
   }
 
   const insight = await persistAIInsight({
@@ -1446,13 +1174,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1506,6 +1234,8 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
+  let isRulesFallback = false;
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -1517,12 +1247,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.enrichLead] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt,
       schema: leadEnrichmentSchema,
       organizationId,
@@ -1530,36 +1260,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback
-    const domain = lead.email && lead.email.includes('@') ? lead.email.split('@')[1] : '';
-    const hasPhone = Boolean(lead.phone);
-    const score = (lead.email ? 30 : 0) + (hasPhone ? 25 : 0) + (lead.company ? 25 : 0) + 15;
-
-    output = {
-      qualificationScore: Math.min(100, score),
-      summary: `${lead.leadName} (${lead.company || 'Enterprise Account'}) prospect sourced via ${lead.source}.`,
-      companyProfile: {
-        industry: lead.industry || 'Technology / Professional Services',
-        estimatedSize: '50 - 250 employees',
-        techStackSuggestions: ['Cloud ERP', 'Modern CRM', 'Productivity Suite', 'HRIS Integration'],
-      },
-      talkingPoints: [
-        `Review core business operations in ${lead.industry || 'their industry'}`,
-        'Verify timeline, purchase committee, and budget allocation',
-        hasPhone ? `Direct outreach via phone: ${lead.phone}` : 'Request direct stakeholder phone line',
-      ],
-      suggestedStrategy: lead.email
-        ? 'Send value proposition deck addressing workflow consolidation and rapid onboarding.'
-        : 'Connect via LinkedIn executive outreach.',
-      estimatedBudgetRange: '$15,000 - $60,000',
-      whyExplanation: `Rule-based enrichment formulated from domain "${domain}", contact attributes, and industry profile.`,
-    };
+    throw new Error('AI Lead Enrichment failed: Groq model did not return enriched data.');
   }
 
   const insight = await persistAIInsight({
@@ -1573,14 +1281,14 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     leadId: lead._id,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1653,6 +1361,7 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -1664,12 +1373,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.buildQuoteFromNaturalLanguage] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt: systemPrompt,
       schema: quoteBuilderSchema,
       organizationId,
@@ -1677,46 +1386,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback CPQ generator
-    const numbers = prompt.match(/\b\d+(\.\d+)?\b/g)?.map(Number) || [];
-    const qty = numbers[0] && numbers[0] <= 500 ? numbers[0] : 10;
-    const price = numbers[1] || 150;
-    const discount = prompt.includes('%') ? (parseInt(prompt.match(/(\d+)%/)?.[1], 10) || 10) : 0;
-    const tax = 5;
-
-    const sub = qty * price;
-    const discAmount = (sub * discount) / 100;
-    const afterDisc = sub - discAmount;
-    const taxAmount = (afterDisc * tax) / 100;
-    const grand = Math.round((afterDisc + taxAmount) * 100) / 100;
-
-    output = {
-      title: `Commercial Proposal — ${company?.name || deal?.dealName || 'Enterprise Package'}`,
-      currency: 'USD',
-      lineItems: [
-        {
-          description: 'Nebula Enterprise Subscription (Annual License)',
-          quantity: qty,
-          unitPrice: price,
-          discountPercent: discount,
-          taxPercent: tax,
-          total: grand,
-        },
-      ],
-      subtotal: sub,
-      totalDiscount: discAmount,
-      totalTax: Math.round(taxAmount * 100) / 100,
-      grandTotal: grand,
-      paymentTerms: 'Net 30 Days',
-      notes: 'Includes dedicated account onboarding, SLA support, and premium cloud hosting.',
-      whyExplanation: `Heuristically assembled quote with quantity ${qty}, unit price $${price}, and ${discount}% commercial discount.`,
-    };
+    throw new Error('AI Quote Builder failed: Groq model did not generate quote items from prompt.');
   }
 
   const insight = await persistAIInsight({
@@ -1730,13 +1407,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1811,6 +1488,7 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -1822,12 +1500,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.generateForecastNarrative] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt,
       schema: forecastNarrativeSchema,
       organizationId,
@@ -1835,34 +1513,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback
-    const projected = Math.round(wonTotal + commitTotal * 0.85 + (bestCaseTotal - commitTotal) * 0.4);
-    const pct = aggregateTarget > 0 ? Math.round((projected / aggregateTarget) * 100) : 100;
-    const confidence = pct >= 95 ? 'high' : pct >= 75 ? 'moderate' : 'cautious';
-
-    output = {
-      headline: `Pipeline Tracking at ${pct}% of Target ($${projected.toLocaleString()} Projected)`,
-      confidenceLevel: confidence,
-      narrativeSummary: `With $${wonTotal.toLocaleString()} closed-won revenue and $${commitTotal.toLocaleString()} in high-confidence commit stage, the revenue organization is on track to deliver $${projected.toLocaleString()} against the $${aggregateTarget.toLocaleString()} quota.`,
-      commitPacing: `${commitDeals.length} deals in late stages represent primary closing vector this cycle.`,
-      upsideOpportunities: openDeals.slice(0, 3).map((d) => `${d.dealName} ($${d.amount.toLocaleString()})`),
-      vulnerableDeals: openDeals
-        .filter((d) => d.stage === 'proposal' && (d.probability || 0) < 50)
-        .slice(0, 2)
-        .map((d) => `${d.dealName} ($${d.amount.toLocaleString()})`),
-      recommendedActions: [
-        'Conduct executive sponsor alignment calls on top 3 commit deals.',
-        'Accelerate proposal revisions to pull best-case deals into commit before month-end.',
-      ],
-      projectedCloseAmount: projected,
-      whyExplanation: `Rule-based forecast calculated using 85% commit realization rate and 40% best-case conversion multiplier against quota.`,
-    };
+    throw new Error('AI Forecast Narrative generation failed: Groq model did not return a valid narrative.');
   }
 
   const insight = await persistAIInsight({
@@ -1884,7 +1542,7 @@ Return ONLY a JSON matching:
       aggregateTarget,
     },
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
@@ -1896,7 +1554,7 @@ Return ONLY a JSON matching:
     weightedTotal,
     aggregateTarget,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -1968,6 +1626,7 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -1979,12 +1638,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.generateAccount360Summary] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt,
       schema: account360Schema,
       organizationId,
@@ -1992,42 +1651,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback
-    let health = 70;
-    if (totalWonVal > 50000) health += 15;
-    if (contacts.length >= 3) health += 10;
-    if (openTickets.length > 2) health -= 20;
-    health = Math.min(100, Math.max(20, health));
-
-    const tier = totalWonVal > 100000 ? 'strategic' : totalWonVal > 25000 ? 'core' : openTickets.length > 2 ? 'at_risk' : 'emerging';
-    const risks = [];
-    if (openTickets.length > 0) risks.push(`${openTickets.length} open customer support ticket(s) requiring resolution`);
-    if (contacts.length <= 1) risks.push('Single point of contact risk — multi-threading needed');
-
-    output = {
-      accountHealthScore: health,
-      relationshipTier: tier,
-      executiveSummary: `${company.name} is a ${tier} account with $${totalWonVal.toLocaleString()} lifetime won revenue and $${openDealsVal.toLocaleString()} active pipeline.`,
-      keyStakeholderDynamics: contacts.length > 0
-        ? `${contacts.length} decision maker(s) mapped across corporate account.`
-        : 'Key executive stakeholder roster requires mapping.',
-      revenueTrend: totalWonVal > 0 ? 'accelerating' : 'stable',
-      expansionOpportunities: [
-        'Explore enterprise division expansion',
-        'Cross-sell advanced modules and premium support SLA',
-      ],
-      riskFactors: risks,
-      recommendedNextStep: openTickets.length > 0
-        ? 'Coordinate with support team to resolve open tickets before pitching expansion.'
-        : 'Schedule quarterly business review (QBR) with primary sponsor.',
-      whyExplanation: `Rule-based 360 evaluation based on lifetime spend ($${totalWonVal.toLocaleString()}), ${contacts.length} contact(s), and ${openTickets.length} open support ticket(s).`,
-    };
+    throw new Error('AI Account 360 Summary failed: Groq model did not return account summary.');
   }
 
   const insight = await persistAIInsight({
@@ -2047,7 +1678,7 @@ Return ONLY a JSON matching:
       openTicketsCount: openTickets.length,
     },
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
@@ -2056,7 +1687,7 @@ Return ONLY a JSON matching:
     totalWonVal,
     openDealsVal,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 
@@ -2183,6 +1814,7 @@ Return ONLY a JSON matching:
 `;
 
   let output = null;
+  let inputHash = '';
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -2199,12 +1831,12 @@ Return ONLY a JSON matching:
         output = pyRes.data;
       }
     } catch (e) {
-      // Continue to Gemini/local fallback
+      console.warn('[crmAiService.generateDailyBriefing] Python service error, attempting direct Groq API:', e.message);
     }
   }
 
   if (!output) {
-    const { data: aiResult, isRulesFallback, inputHash } = await callGeminiJson({
+    const groqResult = await callGroqJson({
       prompt,
       schema: dailyBriefingSchema,
       organizationId,
@@ -2212,44 +1844,14 @@ Return ONLY a JSON matching:
       userId,
     });
 
-    if (aiResult) {
-      output = aiResult;
+    inputHash = groqResult.inputHash || '';
+    if (groqResult.data) {
+      output = groqResult.data;
     }
   }
 
   if (!output) {
-    // Deterministic rules-only fallback
-    output = {
-      greeting: `Good morning, ${user.fullName || 'Sales Leader'}! Here is your daily action agenda.`,
-      motivationalQuote: 'Discipline equals pipeline velocity. Focus on the highest leverage deals today.',
-      focusPriorities: [
-        tasks.length > 0 ? `Execute ${tasks.length} critical task(s) scheduled for today` : 'Review stalled pipeline opportunities',
-        newLeads.length > 0 ? `Make immediate contact with ${newLeads.length} new inbound prospect(s)` : 'Nurture proposal-stage deals',
-        'Drive commercial terms alignment on top opportunities',
-      ],
-      urgentTasks: tasks.map((t) => ({
-        id: String(t._id),
-        title: t.content,
-        due: t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'Today',
-        priority: t.priority || 'medium',
-        relatedTo: t.relatedToType || 'deal',
-      })),
-      dealsToWatch: openDeals.slice(0, 3).map((d) => ({
-        id: String(d._id),
-        name: d.dealName,
-        amount: d.amount,
-        stage: d.stage,
-        issue: 'Requires active momentum to maintain closing cadence this month.',
-      })),
-      leadsToContact: newLeads.slice(0, 3).map((l) => ({
-        id: String(l._id),
-        name: l.leadName,
-        company: l.company || 'Enterprise',
-        source: l.source,
-      })),
-      dailyMomentum: `${openDeals.length} active opportunities in pipeline with ${newLeads.length} fresh inbound lead(s) awaiting first contact.`,
-      whyExplanation: 'Rules-based daily briefing aggregated from live pending tasks, open pipeline deals, and uncontacted inbound inquiries.',
-    };
+    throw new Error('AI Daily Briefing failed: Groq model did not return a daily briefing.');
   }
 
   const insight = await persistAIInsight({
@@ -2263,13 +1865,13 @@ Return ONLY a JSON matching:
     whyExplanation: output.whyExplanation,
     data: output,
     inputHash,
-    isRulesFallback,
+    isRulesFallback: false,
   });
 
   return {
     ...output,
     insightId: insight?._id || null,
-    isRulesFallback,
+    isRulesFallback: false,
   };
 }
 

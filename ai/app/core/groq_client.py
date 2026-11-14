@@ -159,10 +159,10 @@ class GroqClientWrapper:
             },
         }
 
-        # Handle reasoning effort if supported by model
-        if "gpt-oss" in model or "reasoning" in model:
-            # Pass reasoning effort parameter
-            payload_params["reasoning_effort"] = reasoning_effort
+        # For Groq models with reasoning (e.g. gpt-oss-120b, deepseek-r1), set reasoning_format to hidden
+        # so output tokens are preserved for structured JSON content and reasoning does not leak
+        if "gpt-oss" in model or "reasoning" in model or "r1" in model:
+            payload_params["reasoning_format"] = "hidden"
 
         tokens_in = 0
         tokens_out = 0
@@ -181,6 +181,8 @@ class GroqClientWrapper:
                     tokens_out = response.usage.completion_tokens or 0
 
                 raw_content = response.choices[0].message.content or ""
+                if not raw_content and hasattr(response.choices[0].message, "reasoning"):
+                    raw_content = response.choices[0].message.reasoning or ""
                 await self.circuit_breaker.record_success()
 
                 # Parse and validate with Pydantic
@@ -255,13 +257,21 @@ class GroqClientWrapper:
             {"role": "user", "content": prompt},
         ]
 
-        stream = await client.chat.completions.create(
-            model=self.settings.GROQ_MODEL,
-            messages=messages,
-            temperature=temperature,
-            max_completion_tokens=max_completion_tokens,
-            stream=True,
-        )
+        stream_params: dict[str, Any] = {
+            "model": self.settings.GROQ_MODEL,
+            "messages": messages,
+            "temperature": temperature,
+            "max_completion_tokens": max_completion_tokens,
+            "stream": True,
+        }
+        if (
+            "gpt-oss" in self.settings.GROQ_MODEL
+            or "reasoning" in self.settings.GROQ_MODEL
+            or "r1" in self.settings.GROQ_MODEL
+        ):
+            stream_params["reasoning_format"] = "hidden"
+
+        stream = await client.chat.completions.create(**stream_params)
 
         async for chunk in stream:
             content = chunk.choices[0].delta.content

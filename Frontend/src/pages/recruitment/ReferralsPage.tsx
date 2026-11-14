@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -291,7 +292,7 @@ export const ReferralsPage: React.FC = () => {
                       <td className="py-4 px-6">{getStatusBadge(ref.status)}</td>
 
                       <td className="py-4 px-6 text-right">
-                        <select
+                        <ThemedSelect
                           value={ref.status}
                           onChange={(e) => handleStatusChange(ref._id, e.target.value as ReferralStatus)}
                           className="text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:border-[#f97316] cursor-pointer"
@@ -301,7 +302,7 @@ export const ReferralsPage: React.FC = () => {
                           <option value="interviewing">Interviewing</option>
                           <option value="hired">Hired</option>
                           <option value="rejected">Not Selected</option>
-                        </select>
+                        </ThemedSelect>
                       </td>
                     </tr>
                   );
@@ -385,7 +386,7 @@ export const ReferralsPage: React.FC = () => {
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Target Job Opening <span className="text-rose-500">*</span>
                     </label>
-                    <select
+                    <ThemedSelect
                       required
                       value={formData.jobOpeningId}
                       onChange={(e) => setFormData({ ...formData, jobOpeningId: e.target.value })}
@@ -397,12 +398,12 @@ export const ReferralsPage: React.FC = () => {
                           {j.title} ({j.location})
                         </option>
                       ))}
-                    </select>
+                    </ThemedSelect>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Relationship</label>
-                    <select
+                    <ThemedSelect
                       value={formData.relationship}
                       onChange={(e) => setFormData({ ...formData, relationship: e.target.value })}
                       className="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:border-[#f97316] focus:ring-1 focus:ring-[#f97316]/20 transition-all text-slate-700"
@@ -412,7 +413,7 @@ export const ReferralsPage: React.FC = () => {
                       <option value="family">Family Member</option>
                       <option value="university_peer">University Peer</option>
                       <option value="other">Other</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 

@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -369,7 +370,7 @@ export const RecruitmentSettingsPage: React.FC = () => {
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
                   Category
                 </label>
-                <select
+                <ThemedSelect
                   value={newReason.category}
                   onChange={(e) => setNewReason({ ...newReason, category: e.target.value })}
                   className={inputCls}
@@ -380,7 +381,7 @@ export const RecruitmentSettingsPage: React.FC = () => {
                   <option value="process">Hiring Process / Dropped</option>
                   <option value="candidate_choice">Candidate Declined Offer</option>
                   <option value="other">Other</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <button

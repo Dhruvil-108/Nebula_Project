@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useRef, useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -546,7 +547,7 @@ export const CandidateOfferSigningPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Reason</label>
-                <select
+                <ThemedSelect
                   value={declineReason}
                   onChange={(e) => setDeclineReason(e.target.value)}
                   className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-xs text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#f97316]/25 focus:border-[#f97316]"
@@ -557,7 +558,7 @@ export const CandidateOfferSigningPage: React.FC = () => {
                   <option value="counter_offer">Accepted counter-offer from current employer</option>
                   <option value="personal">Personal reasons</option>
                   <option value="other">Other</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>

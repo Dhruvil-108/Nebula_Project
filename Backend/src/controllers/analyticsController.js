@@ -124,42 +124,17 @@ exports.getAiExecutiveSummary = async (req, res) => {
     const overviewData = await analyticsService.getExecutiveOverview(req.organizationId, params);
 
     // Call Python microservice
-    let aiResponse;
-    try {
-      aiResponse = await aiPythonClient.call('/v1/analytics/executive-summary', {
-        tenant: {
-          organizationId: req.organizationId,
-          userId: req.user._id,
-          roles: [req.user.role],
-        },
-        payload: {
-          metrics: overviewData.kpis,
-          scope: params.scope,
-        },
-      });
-    } catch (aiErr) {
-      console.warn('[analyticsController.getAiExecutiveSummary] AI call failed, using deterministic fallback:', aiErr.message);
-      aiResponse = {
-        data: {
-          title: 'Executive Performance Digest (Deterministic Baseline)',
-          summary: `Current monthly run rate is $${(overviewData.kpis.monthlyRunRate || 0).toLocaleString()} against total operating spend of $${(overviewData.kpis.totalOperatingSpend || 0).toLocaleString()}. Enterprise health index stands at ${overviewData.kpis.enterpriseHealthScore}/100.`,
-          keyWins: [
-            `Active workforce of ${overviewData.kpis.activeHeadcount} employees maintained.`,
-            `Open sales pipeline holding $${(overviewData.kpis.openPipelineValue || 0).toLocaleString()} in potential deal value.`,
-          ],
-          risks: [
-            overviewData.kpis.totalOperatingSpend > overviewData.kpis.monthlyRunRate
-              ? 'Operating burn currently exceeds invoiced monthly collections.'
-              : 'Monitor pipeline conversion velocity to maintain healthy cash flow.',
-          ],
-          recommendations: [
-            'Accelerate high-probability deals in closing stages.',
-            'Maintain strict budget adherence across departmental expense claims.',
-          ],
-        },
-        meta: { isFallback: true },
-      };
-    }
+    const aiResponse = await aiPythonClient.call('/v1/analytics/executive-summary', {
+      tenant: {
+        organizationId: req.organizationId,
+        userId: req.user._id,
+        roles: [req.user.role],
+      },
+      payload: {
+        metrics: overviewData.kpis,
+        scope: params.scope,
+      },
+    });
 
     return res.json({
       success: true,

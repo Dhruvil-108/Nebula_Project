@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -122,7 +123,7 @@ export const AuditPackModal: React.FC<AuditPackModalProps> = ({ isOpen, onClose 
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Department (Optional)
                   </label>
-                  <select
+                  <ThemedSelect
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
                     className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800"
@@ -133,7 +134,7 @@ export const AuditPackModal: React.FC<AuditPackModalProps> = ({ isOpen, onClose 
                         {b.departmentId?.name}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 

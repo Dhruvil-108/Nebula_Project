@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -887,7 +888,7 @@ export const WorkflowsPage: React.FC = () => {
                             }}
                             className="flex-1 min-w-[120px] rounded-lg border border-[#ECE0D6] px-2.5 py-1.5 text-xs"
                           />
-                          <select
+                          <ThemedSelect
                             value={cond.operator}
                             onChange={(e) => {
                               const updated = [...formConditions];
@@ -899,7 +900,7 @@ export const WorkflowsPage: React.FC = () => {
                             {OPERATOR_OPTIONS.map((op) => (
                               <option key={op.value} value={op.value}>{op.label}</option>
                             ))}
-                          </select>
+                          </ThemedSelect>
                           <input
                             type="text"
                             placeholder="Value (e.g. 1000)"
@@ -994,7 +995,7 @@ export const WorkflowsPage: React.FC = () => {
                             </div>
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Priority</label>
-                              <select
+                              <ThemedSelect
                                 value={action.taskPriority || 'medium'}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1007,7 +1008,7 @@ export const WorkflowsPage: React.FC = () => {
                                 <option value="medium">Medium</option>
                                 <option value="high">High</option>
                                 <option value="urgent">Urgent</option>
-                              </select>
+                              </ThemedSelect>
                             </div>
                           </div>
                         )}
@@ -1029,7 +1030,7 @@ export const WorkflowsPage: React.FC = () => {
                             </div>
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Recipient Role</label>
-                              <select
+                              <ThemedSelect
                                 value={action.notifyTarget || 'owner'}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1041,7 +1042,7 @@ export const WorkflowsPage: React.FC = () => {
                                 <option value="owner">Record Owner</option>
                                 <option value="assigned_rep">Assigned Rep</option>
                                 <option value="manager">Sales Manager</option>
-                              </select>
+                              </ThemedSelect>
                             </div>
                             <div className="sm:col-span-2">
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Message Content</label>
@@ -1063,7 +1064,7 @@ export const WorkflowsPage: React.FC = () => {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Choose Template</label>
-                              <select
+                              <ThemedSelect
                                 value={action.emailTemplateId || ''}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1076,11 +1077,11 @@ export const WorkflowsPage: React.FC = () => {
                                 {templates.map((tpl) => (
                                   <option key={tpl._id} value={tpl._id}>{tpl.name}</option>
                                 ))}
-                              </select>
+                              </ThemedSelect>
                             </div>
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Recipient Target</label>
-                              <select
+                              <ThemedSelect
                                 value={action.recipientType || 'contact'}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1093,7 +1094,7 @@ export const WorkflowsPage: React.FC = () => {
                                 <option value="owner">Record Owner</option>
                                 <option value="manager">Manager</option>
                                 <option value="custom_email">Custom Specific Email</option>
-                              </select>
+                              </ThemedSelect>
                             </div>
                           </div>
                         )}
@@ -1102,7 +1103,7 @@ export const WorkflowsPage: React.FC = () => {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Assignment Method</label>
-                              <select
+                              <ThemedSelect
                                 value={action.assignMethod || 'round_robin_team'}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1113,11 +1114,11 @@ export const WorkflowsPage: React.FC = () => {
                               >
                                 <option value="round_robin_team">Round Robin Team</option>
                                 <option value="territory_rule">Territory Rule</option>
-                              </select>
+                              </ThemedSelect>
                             </div>
                             <div>
                               <label className="text-[11px] text-[#7C756D] block mb-0.5">Target Team</label>
-                              <select
+                              <ThemedSelect
                                 value={action.assignedTeamId || ''}
                                 onChange={(e) => {
                                   const updated = [...formActions];
@@ -1130,7 +1131,7 @@ export const WorkflowsPage: React.FC = () => {
                                 {teams.map((t) => (
                                   <option key={t._id} value={t._id}>{t.name}</option>
                                 ))}
-                              </select>
+                              </ThemedSelect>
                             </div>
                           </div>
                         )}

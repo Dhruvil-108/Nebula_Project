@@ -43,7 +43,7 @@ const getDealAiScore = async (req, res) => {
     return res.json(analysis);
   } catch (err) {
     console.error('[crmAiController.getDealAiScore] Error:', err);
-    return res.status(500).json({ error: 'Failed to analyze deal risk.' });
+    return res.status(500).json({ error: err.message || 'Failed to analyze deal risk.' });
   }
 };
 
@@ -78,7 +78,7 @@ const getLeadAiScore = async (req, res) => {
     return res.json(scoreData);
   } catch (err) {
     console.error('[crmAiController.getLeadAiScore] Error:', err);
-    return res.status(500).json({ error: 'Failed to score lead.' });
+    return res.status(500).json({ error: err.message || 'Failed to score lead.' });
   }
 };
 
@@ -113,7 +113,7 @@ const getLeadAiEnrichment = async (req, res) => {
     return res.json(enrichment);
   } catch (err) {
     console.error('[crmAiController.getLeadAiEnrichment] Error:', err);
-    return res.status(500).json({ error: 'Failed to enrich lead.' });
+    return res.status(500).json({ error: err.message || 'Failed to enrich lead.' });
   }
 };
 
@@ -161,7 +161,7 @@ const getNextBestAction = async (req, res) => {
     return res.json(nba);
   } catch (err) {
     console.error('[crmAiController.getNextBestAction] Error:', err);
-    return res.status(500).json({ error: 'Failed to generate next best action.' });
+    return res.status(500).json({ error: err.message || 'Failed to generate next best action.' });
   }
 };
 
@@ -191,7 +191,7 @@ const assistEmail = async (req, res) => {
     return res.json(drafted);
   } catch (err) {
     console.error('[crmAiController.assistEmail] Error:', err);
-    return res.status(500).json({ error: 'Failed to assist email.' });
+    return res.status(500).json({ error: err.message || 'Failed to assist email.' });
   }
 };
 
@@ -222,7 +222,7 @@ const extractMeetingNotes = async (req, res) => {
     return res.json(extraction);
   } catch (err) {
     console.error('[crmAiController.extractMeetingNotes] Error:', err);
-    return res.status(500).json({ error: 'Failed to extract meeting notes.' });
+    return res.status(500).json({ error: err.message || 'Failed to extract meeting notes.' });
   }
 };
 
@@ -241,7 +241,7 @@ const querySalesCopilot = async (req, res) => {
     return res.json(result);
   } catch (err) {
     console.error('[crmAiController.querySalesCopilot] Error:', err);
-    return res.status(500).json({ error: 'Sales Copilot query failed.' });
+    return res.status(500).json({ error: err.message || 'Sales Copilot query failed.' });
   }
 };
 
@@ -267,7 +267,7 @@ const askCrmSearch = async (req, res) => {
     return res.json(result);
   } catch (err) {
     console.error('[crmAiController.askCrmSearch] Error:', err);
-    return res.status(500).json({ error: 'Ask CRM query failed.' });
+    return res.status(500).json({ error: err.message || 'Ask CRM query failed.' });
   }
 };
 
@@ -292,7 +292,7 @@ const suggestDuplicates = async (req, res) => {
     return res.json(result);
   } catch (err) {
     console.error('[crmAiController.suggestDuplicates] Error:', err);
-    return res.status(500).json({ error: 'Failed to suggest duplicates.' });
+    return res.status(500).json({ error: err.message || 'Failed to suggest duplicates.' });
   }
 };
 
@@ -327,7 +327,7 @@ const buildQuoteAi = async (req, res) => {
     return res.json(quoteData);
   } catch (err) {
     console.error('[crmAiController.buildQuoteAi] Error:', err);
-    return res.status(500).json({ error: 'Failed to build quote from prompt.' });
+    return res.status(500).json({ error: err.message || 'Failed to build quote from prompt.' });
   }
 };
 
@@ -347,7 +347,7 @@ const getForecastNarrative = async (req, res) => {
     return res.json(narrative);
   } catch (err) {
     console.error('[crmAiController.getForecastNarrative] Error:', err);
-    return res.status(500).json({ error: 'Failed to generate forecast narrative.' });
+    return res.status(500).json({ error: err.message || 'Failed to generate forecast narrative.' });
   }
 };
 
@@ -371,7 +371,7 @@ const getAccount360Summary = async (req, res) => {
     return res.json(summary);
   } catch (err) {
     console.error('[crmAiController.getAccount360Summary] Error:', err);
-    return res.status(500).json({ error: 'Failed to generate Account 360 summary.' });
+    return res.status(500).json({ error: err.message || 'Failed to generate Account 360 summary.' });
   }
 };
 
@@ -390,7 +390,7 @@ const getDailyBriefing = async (req, res) => {
     return res.json(briefing);
   } catch (err) {
     console.error('[crmAiController.getDailyBriefing] Error:', err);
-    return res.status(500).json({ error: 'Failed to generate daily briefing.' });
+    return res.status(500).json({ error: err.message || 'Failed to generate daily briefing.' });
   }
 };
 

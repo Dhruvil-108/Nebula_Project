@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -377,7 +378,7 @@ export const InventoryProcurementPage: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 w-full md:w-auto">
-              <select
+              <ThemedSelect
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none"
@@ -389,7 +390,7 @@ export const InventoryProcurementPage: React.FC = () => {
                 <option value="billed">Billed</option>
                 <option value="draft">Draft</option>
                 <option value="closed">Closed</option>
-              </select>
+              </ThemedSelect>
             </div>
           </div>
 

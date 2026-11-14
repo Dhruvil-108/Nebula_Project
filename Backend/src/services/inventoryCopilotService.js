@@ -224,8 +224,9 @@ class InventoryCopilotService {
       data = { itemCount, warehouseCount, openPoCount, lowStockCount };
     }
 
-    // Optional Gemini natural tone enrichment if API key configured
-    const apiKey = process.env.GEMINI_API_KEY;
+    // Optional Groq natural tone enrichment if API key configured
+    const apiKey = process.env.GROQ_API_KEY;
+    const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
     let provider = 'rule_based_assistant';
     if (apiKey && prompt.length > 5) {
       const controller = new AbortController();
@@ -240,12 +241,25 @@ Synthesize a friendly, crisp, professional executive answer. Preserve all numeri
 Do not invent any data not present above. Output markdown format.`;
 
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODEL}:generateContent?key=${apiKey}`,
+          'https://api.groq.com/openai/v1/chat/completions',
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${apiKey}`,
+            },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: synthesisPrompt }] }],
+              model,
+              messages: [
+                {
+                  role: 'system',
+                  content:
+                    'You are the executive AI copilot for Nebula Hub Enterprise Inventory ERP. Respond in clean markdown.',
+                },
+                { role: 'user', content: synthesisPrompt },
+              ],
+              reasoning_format: 'hidden',
+              temperature: 0.2,
             }),
             signal: controller.signal,
           }
@@ -253,20 +267,20 @@ Do not invent any data not present above. Output markdown format.`;
 
         if (response.ok) {
           const resJson = await response.json();
-          const geminiAnswer = resJson.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (geminiAnswer) {
-            answer = geminiAnswer;
-            provider = 'gemini';
+          const groqAnswer = resJson.choices?.[0]?.message?.content?.trim();
+          if (groqAnswer) {
+            answer = groqAnswer;
+            provider = 'groq';
           }
         } else {
-          providerError = `Gemini enrichment returned HTTP ${response.status}`;
+          providerError = `Groq enrichment returned HTTP ${response.status}`;
           console.warn(`[inventoryCopilot] ${providerError}`);
         }
-      } catch (geminiErr) {
+      } catch (groqErr) {
         providerError =
-          geminiErr.name === 'AbortError'
-            ? `Gemini enrichment timed out after ${GEMINI_TIMEOUT_MS}ms`
-            : 'Gemini enrichment request failed';
+          groqErr.name === 'AbortError'
+            ? `Groq enrichment timed out after ${GEMINI_TIMEOUT_MS}ms`
+            : 'Groq enrichment request failed';
         console.warn(
           `[inventoryCopilot] ${providerError}: ${geminiErr.message}`
         );

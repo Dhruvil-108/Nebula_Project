@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -768,11 +769,13 @@ export const CreateClaimModal: React.FC<CreateClaimModalProps> = ({
               </div>
 
               {/* Natural Language Quick-Add Bar (X3) */}
-              <div className="mb-4 p-3 bg-gradient-to-r from-orange-50/70 via-white to-amber-50/50 rounded-xl border border-orange-200/80 shadow-2xs">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-orange-600 animate-pulse" />
-                  <span className="text-xs font-bold text-orange-950">AI Smart Quick-Add</span>
-                  <span className="text-[10px] text-orange-700/80">
+              <div className="mb-4 p-3.5 bg-white rounded-xl border border-orange-200 shadow-xs">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200">
+                    <Sparkles className="w-3.5 h-3.5 text-orange-600" />
+                    <span className="text-xs font-bold text-orange-700">AI Quick-Add</span>
+                  </div>
+                  <span className="text-xs text-slate-500">
                     Type naturally to auto-parse spend, mileage, or per-diem
                   </span>
                 </div>
@@ -1009,7 +1012,7 @@ export const CreateClaimModal: React.FC<CreateClaimModalProps> = ({
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
                               Vehicle Type
                             </label>
-                            <select
+                            <ThemedSelect
                               value={item.vehicleType || 'car'}
                               onChange={(e) =>
                                 handleUpdateItem(item.id, 'vehicleType', e.target.value)
@@ -1020,7 +1023,7 @@ export const CreateClaimModal: React.FC<CreateClaimModalProps> = ({
                               <option value="electric">Electric Vehicle (EV)</option>
                               <option value="motorcycle">Motorcycle</option>
                               <option value="van">Van / Fleet Vehicle</option>
-                            </select>
+                            </ThemedSelect>
                           </div>
 
                           {/* Distance & Unit */}

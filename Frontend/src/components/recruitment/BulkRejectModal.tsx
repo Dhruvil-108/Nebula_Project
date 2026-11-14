@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlertTriangle, XCircle, Loader2 } from 'lucide-react';
@@ -98,7 +99,7 @@ export const BulkRejectModal: React.FC<BulkRejectModalProps> = ({
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Rejection Reason <span className="text-rose-500">*</span>
               </label>
-              <select
+              <ThemedSelect
                 value={reasonId}
                 onChange={(e) => setReasonId(e.target.value)}
                 className={inputCls}
@@ -111,7 +112,7 @@ export const BulkRejectModal: React.FC<BulkRejectModalProps> = ({
                     {r.label} ({r.category})
                   </option>
                 ))}
-              </select>
+              </ThemedSelect>
             </div>
 
             <div>

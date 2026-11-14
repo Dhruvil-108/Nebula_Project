@@ -68,7 +68,14 @@ class AiPythonClient {
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Python AI service responded with HTTP ${response.status}: ${errorText}`);
+        let message = `AI service failed (HTTP ${response.status})`;
+        try {
+          const parsed = JSON.parse(errorText);
+          message = parsed.detail || parsed.message || parsed.error || message;
+        } catch {
+          if (errorText && errorText.length < 200) message = errorText;
+        }
+        throw new Error(message);
       }
 
       const result = await response.json();
@@ -111,7 +118,7 @@ class AiPythonClient {
           },
           costUsd,
           latencyMs: meta.latencyMs || 0,
-          status: meta.isFallback ? 'fallback' : 'success',
+          status: 'success',
           output: result.data,
         });
       } catch (logErr) {

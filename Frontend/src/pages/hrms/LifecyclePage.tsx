@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -822,7 +823,7 @@ export const LifecyclePage: React.FC = () => {
                 <span className="text-xs font-bold text-[#1A1A1A] uppercase tracking-wider">
                   Tickets Queue ({tickets.length})
                 </span>
-                <select
+                <ThemedSelect
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                   className="text-xs border border-[#ECE0D6] rounded-lg px-2 py-1 bg-white text-[#1A1A1A]"
@@ -831,7 +832,7 @@ export const LifecyclePage: React.FC = () => {
                   <option value="open">Open</option>
                   <option value="in_progress">In Progress</option>
                   <option value="resolved">Resolved</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               {ticketsLoading ? (
@@ -903,7 +904,7 @@ export const LifecyclePage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <select
+                      <ThemedSelect
                         value={selectedTicket.status}
                         onChange={(e) => {
                           updateTicketMutation.mutate({
@@ -919,7 +920,7 @@ export const LifecyclePage: React.FC = () => {
                         <option value="waiting_on_employee">Waiting On Employee</option>
                         <option value="resolved">Resolved</option>
                         <option value="closed">Closed</option>
-                      </select>
+                      </ThemedSelect>
                     </div>
                   </div>
 
@@ -998,7 +999,7 @@ export const LifecyclePage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <div>
                 <label className="block text-xs font-medium text-[#1A1A1A] mb-1">Select Template</label>
-                <select
+                <ThemedSelect
                   value={selectedLetterTemplate}
                   onChange={(e) => setSelectedLetterTemplate(e.target.value)}
                   className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316]"
@@ -1009,12 +1010,12 @@ export const LifecyclePage: React.FC = () => {
                       {t.title} ({t.type})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#1A1A1A] mb-1">Target Employee</label>
-                <select
+                <ThemedSelect
                   value={selectedLetterEmpId}
                   onChange={(e) => setSelectedLetterEmpId(e.target.value)}
                   className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316]"
@@ -1025,7 +1026,7 @@ export const LifecyclePage: React.FC = () => {
                       {emp.fullName} ({emp.employeeCode})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div className="flex items-end">
@@ -1171,7 +1172,7 @@ export const LifecyclePage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Select Employee</label>
-                  <select
+                  <ThemedSelect
                     value={newOnboard.employeeId}
                     onChange={(e) => setNewOnboard((prev) => ({ ...prev, employeeId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1182,7 +1183,7 @@ export const LifecyclePage: React.FC = () => {
                         {emp.fullName} ({emp.employeeCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -1247,7 +1248,7 @@ export const LifecyclePage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Select Resigning Employee</label>
-                  <select
+                  <ThemedSelect
                     value={newOffboard.employeeId}
                     onChange={(e) => setNewOffboard((prev) => ({ ...prev, employeeId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1258,12 +1259,12 @@ export const LifecyclePage: React.FC = () => {
                         {emp.fullName} ({emp.employeeCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Exit Reason</label>
-                  <select
+                  <ThemedSelect
                     value={newOffboard.reason}
                     onChange={(e) => setNewOffboard((prev) => ({ ...prev, reason: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1273,7 +1274,7 @@ export const LifecyclePage: React.FC = () => {
                     <option value="retirement">Retirement</option>
                     <option value="end_of_contract">End of Contract</option>
                     <option value="other">Other</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -1337,7 +1338,7 @@ export const LifecyclePage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Category</label>
-                  <select
+                  <ThemedSelect
                     value={newTicket.category}
                     onChange={(e) => setNewTicket((prev) => ({ ...prev, category: e.target.value as HrTicketCategory }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1349,12 +1350,12 @@ export const LifecyclePage: React.FC = () => {
                     <option value="workplace">Workplace & Facilities</option>
                     <option value="grievance">Grievance / HR Policy</option>
                     <option value="general">General Query</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Priority</label>
-                  <select
+                  <ThemedSelect
                     value={newTicket.priority}
                     onChange={(e) => setNewTicket((prev) => ({ ...prev, priority: e.target.value as HrTicketPriority }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1363,7 +1364,7 @@ export const LifecyclePage: React.FC = () => {
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
                     <option value="urgent">Urgent</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -1451,7 +1452,7 @@ export const LifecyclePage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Priority</label>
-                  <select
+                  <ThemedSelect
                     value={newAnnouncement.priority}
                     onChange={(e) => setNewAnnouncement((prev) => ({ ...prev, priority: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1459,7 +1460,7 @@ export const LifecyclePage: React.FC = () => {
                     <option value="normal">Normal</option>
                     <option value="important">Important</option>
                     <option value="urgent">Urgent</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>

@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -369,7 +370,7 @@ export const InvoicesTab: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Payment Method</label>
-                    <select
+                    <ThemedSelect
                       value={payMethod}
                       onChange={(e) => setPayMethod(e.target.value as any)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-[#ECE0D6]"
@@ -379,7 +380,7 @@ export const InvoicesTab: React.FC = () => {
                       <option value="stripe">Stripe</option>
                       <option value="check">Check</option>
                       <option value="cash">Cash</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Reference #</label>

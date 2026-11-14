@@ -6,11 +6,11 @@ export const InfoTile: React.FC<{ icon: React.ReactNode; label: string; value: s
   label,
   value,
 }) => (
-  <div className="rounded-xl border border-[#ECE0D6] p-3">
-    <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[#6B6B6B] uppercase tracking-wider mb-1">
-      {icon}
+  <div className="min-w-0 h-full rounded-xl border border-slate-200/90 bg-slate-50/60 p-3 hover:bg-slate-50 transition-colors">
+    <p className="flex min-w-0 items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+      <span className="flex-shrink-0 text-orange-600">{icon}</span>
       {label}
     </p>
-    <p className="text-xs text-[#1A1A1A] break-words">{value}</p>
+    <p className="min-w-0 text-xs font-semibold text-slate-900 break-words">{value}</p>
   </div>
 );

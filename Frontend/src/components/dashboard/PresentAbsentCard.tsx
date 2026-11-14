@@ -7,7 +7,7 @@ import { apiClient } from '../../lib/apiClient';
 import type { AttendanceSummary, AttendanceStatus } from '../../types/attendance';
 
 export const PresentAbsentCardSkeleton: React.FC = () => (
-  <div className="p-5 rounded-2xl bg-white border border-slate-200 space-y-4 animate-pulse shadow-sm">
+  <div   className="h-full p-5 rounded-2xl bg-white border border-slate-200 space-y-4 animate-pulse shadow-sm">
     <div className="flex items-center justify-between">
       <div className="w-36 h-5 rounded bg-slate-100" />
       <div className="w-48 h-6 rounded-full bg-slate-100" />
@@ -98,9 +98,9 @@ export const PresentAbsentCard: React.FC = () => {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.2 }}
-      className="p-5 rounded-2xl bg-white border border-slate-200 flex flex-col justify-between shadow-sm hover:border-slate-300 transition-colors"
+      className="h-full p-5 rounded-2xl bg-white border border-slate-200 flex flex-col shadow-sm hover:border-slate-300 transition-colors"
     >
-      <div>
+      <div className="flex min-h-0 flex-1 flex-col">
         {/* Header with Title and Concise Metric Pills */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3.5 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
@@ -136,7 +136,7 @@ export const PresentAbsentCard: React.FC = () => {
         </div>
 
         {/* 7-Column Real Calendar Grid */}
-        <div className="bg-slate-50/50 rounded-xl p-2.5 border border-slate-100">
+        <div className="flex min-h-0 flex-1 flex-col bg-slate-50/50 rounded-xl p-2.5 border border-slate-100">
           {/* Weekday column headers */}
           <div className="grid grid-cols-7 gap-1 mb-1 text-center">
             {WEEKDAYS.map((wd) => (
@@ -147,12 +147,12 @@ export const PresentAbsentCard: React.FC = () => {
           </div>
 
           {/* Days Grid */}
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-1">
             {/* Blank offset pads before 1st of month */}
             {[...Array(leadingBlanks)].map((_, i) => (
               <div
                 key={`pad-${i}`}
-                className="h-7 sm:h-8 rounded-lg bg-slate-100/30 border border-transparent"
+                className="min-h-7 rounded-lg bg-slate-100/30 border border-transparent"
               />
             ))}
 
@@ -167,7 +167,7 @@ export const PresentAbsentCard: React.FC = () => {
                   key={day.date}
                   title={tooltip}
                   className={clsx(
-                    'h-7 sm:h-8 rounded-lg border flex items-center justify-center text-xs cursor-pointer transition-all duration-150',
+                    'min-h-7 rounded-lg border flex items-center justify-center text-xs cursor-pointer transition-all duration-150',
                     style
                   )}
                 >

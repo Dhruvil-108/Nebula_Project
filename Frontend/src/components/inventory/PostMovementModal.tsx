@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -286,7 +287,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Select Item <span className="text-rose-500">*</span>
               </label>
-              <select
+              <ThemedSelect
                 required
                 value={itemId}
                 onChange={(e) => {
@@ -304,7 +305,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                     [{it.sku}] {it.name} ({it.baseUom})
                   </option>
                 ))}
-              </select>
+              </ThemedSelect>
               {selectedItem && (
                 <div className="mt-1.5 flex items-center gap-3 text-xs text-slate-500 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
                   <span>
@@ -331,7 +332,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                   {activeTab === 'transfer' ? 'Source Warehouse' : 'Warehouse'}{' '}
                   <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={warehouseId}
                   onChange={(e) => {
@@ -346,7 +347,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                       {w.name} ({w.code})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               {activeTab === 'transfer' ? (
@@ -354,7 +355,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Destination Warehouse <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <ThemedSelect
                     required
                     value={destinationWarehouseId}
                     onChange={(e) => setDestinationWarehouseId(e.target.value)}
@@ -368,14 +369,14 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                           {w.name} ({w.code})
                         </option>
                       ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
               ) : (
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Storage Slot / Bin (Optional)
                   </label>
-                  <select
+                  <ThemedSelect
                     value={binId}
                     onChange={(e) => setBinId(e.target.value)}
                     disabled={!warehouseId || bins.length === 0}
@@ -392,7 +393,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                         </option>
                       );
                     })}
-                  </select>
+                  </ThemedSelect>
                 </div>
               )}
             </div>
@@ -472,7 +473,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Reason Code <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <ThemedSelect
                     value={reasonCode}
                     onChange={(e) => setReasonCode(e.target.value)}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -494,7 +495,7 @@ export const PostMovementModal: React.FC<PostMovementModalProps> = ({
                         <option value="reclassification">SKU Reclassification</option>
                       </>
                     )}
-                  </select>
+                  </ThemedSelect>
                 </div>
               )}
             </div>

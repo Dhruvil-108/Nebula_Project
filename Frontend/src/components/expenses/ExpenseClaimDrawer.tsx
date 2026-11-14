@@ -120,7 +120,7 @@ export const ExpenseClaimDrawer: React.FC<ExpenseClaimDrawerProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px]"
             onClick={onClose}
           />
 

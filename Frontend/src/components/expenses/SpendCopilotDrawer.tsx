@@ -83,7 +83,7 @@ export const SpendCopilotDrawer: React.FC<SpendCopilotDrawerProps> = ({ isOpen, 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] transition-opacity"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
@@ -92,7 +92,7 @@ export const SpendCopilotDrawer: React.FC<SpendCopilotDrawerProps> = ({ isOpen, 
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="w-screen max-w-md bg-white shadow-2xl flex flex-col border-l border-[#ECE0D6]"
+              className="w-screen max-w-md min-w-0 bg-white shadow-2xl flex flex-col border-l border-[#ECE0D6]"
             >
               {/* Header */}
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-orange-50/70 to-amber-50/40">
@@ -120,7 +120,7 @@ export const SpendCopilotDrawer: React.FC<SpendCopilotDrawerProps> = ({ isOpen, 
               </div>
 
               {/* Chat Message Scroll Area */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs bg-slate-50/50">
+              <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4 text-xs bg-slate-50">
                 {messages.map((m) => (
                   <div
                     key={m.id}

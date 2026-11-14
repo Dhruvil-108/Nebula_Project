@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Calendar, UserCheck, Check, Clock } from 'lucide-react';
@@ -85,7 +86,7 @@ export const CreateDelegationModal: React.FC<CreateDelegationModalProps> = ({
                   Delegate To (Colleague / Manager) <span className="text-rose-500">*</span>
                 </label>
                 {colleagues.length > 0 ? (
-                  <select
+                  <ThemedSelect
                     value={delegateeId}
                     onChange={(e) => setDelegateeId(e.target.value)}
                     className="w-full h-10 px-3.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 text-slate-800"
@@ -97,7 +98,7 @@ export const CreateDelegationModal: React.FC<CreateDelegationModalProps> = ({
                         {c.fullName} ({c.email})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 ) : (
                   <input
                     type="text"

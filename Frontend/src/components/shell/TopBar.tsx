@@ -25,7 +25,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <header
-      className="post-login-topbar flex-shrink-0 h-14 flex items-center gap-3 px-4 md:px-6 border-b sticky top-0 z-30"
+      className="post-login-topbar flex-shrink-0 h-12 flex items-center gap-2.5 px-3 md:px-4 border-b sticky top-0 z-30"
       style={{
         background: 'var(--pl-topbar-bg)',
         borderColor: 'var(--pl-topbar-border)',

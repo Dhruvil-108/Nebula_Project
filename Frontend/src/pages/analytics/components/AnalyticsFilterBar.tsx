@@ -1,3 +1,4 @@
+import ThemedSelect from '../../../components/ui/ThemedSelect';
 import React from 'react';
 import {
   Globe,
@@ -86,7 +87,7 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl shadow-2xs">
           <Calendar className="w-3.5 h-3.5 text-[#ea580c]" />
-          <select
+          <ThemedSelect
             value={datePreset}
             onChange={(e) => onDatePresetChange(e.target.value)}
             className="bg-transparent border-none text-slate-800 text-xs font-semibold focus:outline-none cursor-pointer pr-1"
@@ -95,7 +96,7 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
             <option value="30d" className="bg-white text-slate-800">Last 30 Days</option>
             <option value="90d" className="bg-white text-slate-800">This Quarter</option>
             <option value="ytd" className="bg-white text-slate-800">Year to Date (YTD)</option>
-          </select>
+          </ThemedSelect>
         </div>
 
         <button

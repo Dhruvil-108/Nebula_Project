@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -724,7 +725,7 @@ export const TalentPlanningPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Category</label>
-                  <select
+                  <ThemedSelect
                     value={newSkill.category}
                     onChange={(e) => setNewSkill((prev) => ({ ...prev, category: e.target.value as SkillCategory }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -733,7 +734,7 @@ export const TalentPlanningPage: React.FC = () => {
                     <option value="functional">Functional</option>
                     <option value="leadership">Leadership</option>
                     <option value="soft_skill">Soft Skill</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -799,7 +800,7 @@ export const TalentPlanningPage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Employee</label>
-                  <select
+                  <ThemedSelect
                     value={newEmpSkill.employeeId}
                     onChange={(e) => setNewEmpSkill((prev) => ({ ...prev, employeeId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -810,12 +811,12 @@ export const TalentPlanningPage: React.FC = () => {
                         {emp.fullName} ({emp.employeeCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Skill</label>
-                  <select
+                  <ThemedSelect
                     value={newEmpSkill.skillId}
                     onChange={(e) => setNewEmpSkill((prev) => ({ ...prev, skillId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -826,7 +827,7 @@ export const TalentPlanningPage: React.FC = () => {
                         {sk.name} ({sk.category})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -937,7 +938,7 @@ export const TalentPlanningPage: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Mode</label>
-                    <select
+                    <ThemedSelect
                       value={newTraining.mode}
                       onChange={(e) => setNewTraining((prev) => ({ ...prev, mode: e.target.value }))}
                       className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -945,7 +946,7 @@ export const TalentPlanningPage: React.FC = () => {
                       <option value="virtual">Virtual</option>
                       <option value="classroom">Classroom</option>
                       <option value="self_paced">Self Paced</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Capacity</label>
@@ -1030,7 +1031,7 @@ export const TalentPlanningPage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Target Department</label>
-                  <select
+                  <ThemedSelect
                     value={newRequisition.departmentId}
                     onChange={(e) => setNewRequisition((prev) => ({ ...prev, departmentId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1041,7 +1042,7 @@ export const TalentPlanningPage: React.FC = () => {
                         {d.name}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -1068,7 +1069,7 @@ export const TalentPlanningPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Priority</label>
-                    <select
+                    <ThemedSelect
                       value={newRequisition.priority}
                       onChange={(e) => setNewRequisition((prev) => ({ ...prev, priority: e.target.value as RequisitionPriority }))}
                       className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1077,7 +1078,7 @@ export const TalentPlanningPage: React.FC = () => {
                       <option value="medium">Medium</option>
                       <option value="high">High</option>
                       <option value="critical">Critical</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 
@@ -1164,7 +1165,7 @@ export const TalentPlanningPage: React.FC = () => {
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Department</label>
-                  <select
+                  <ThemedSelect
                     value={newPlan.departmentId}
                     onChange={(e) => setNewPlan((prev) => ({ ...prev, departmentId: e.target.value }))}
                     className="w-full text-xs border border-[#ECE0D6] rounded-xl px-3 py-2 bg-[#FBF8F4] text-[#1A1A1A]"
@@ -1175,7 +1176,7 @@ export const TalentPlanningPage: React.FC = () => {
                         {d.name}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

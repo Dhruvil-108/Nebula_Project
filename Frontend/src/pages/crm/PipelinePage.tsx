@@ -213,7 +213,7 @@ export const PipelinePage: React.FC = () => {
                 onDismiss={() => handleInsightFeedback(dealAiRisk.insightId, 'dismissed')}
                 acceptLabel="Acknowledge Risk"
               >
-                <div className="my-2 p-3 rounded-xl bg-white border border-orange-100 space-y-3 text-xs">
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 space-y-3 text-xs">
                   {/* Stalled deal banner if flagged */}
                   {dealAiRisk.isStalled && (
                     <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 space-y-1">
@@ -230,14 +230,14 @@ export const PipelinePage: React.FC = () => {
 
                   {/* Probability & Health Scores */}
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2 rounded-lg bg-orange-50/50 border border-orange-100">
-                      <span className="text-[10px] text-slate-500 block">Win Probability</span>
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                      <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block">Win Probability</span>
                       <span className="text-base font-bold font-mono text-orange-600">
                         {dealAiRisk.winProbability}%
                       </span>
                     </div>
-                    <div className="p-2 rounded-lg bg-orange-50/50 border border-orange-100">
-                      <span className="text-[10px] text-slate-500 block">Health Score</span>
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+                      <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block">Health Score</span>
                       <span className="text-base font-bold font-mono text-slate-800">
                         {dealAiRisk.healthScore}/100
                       </span>
@@ -250,8 +250,8 @@ export const PipelinePage: React.FC = () => {
                       <span className="font-bold text-rose-800 text-[11px] block mb-1">Identified Risk Factors:</span>
                       <ul className="space-y-1">
                         {dealAiRisk.riskFlags.map((risk, i) => (
-                          <li key={i} className="text-[11px] text-rose-700 flex items-start gap-1.5">
-                            <span className="text-rose-500">•</span>
+                          <li key={i} className="text-[11px] text-rose-700 flex items-start gap-1.5 font-medium">
+                            <span className="text-rose-600 font-bold leading-none mt-0.5">•</span>
                             <span>{risk}</span>
                           </li>
                         ))}
@@ -264,8 +264,8 @@ export const PipelinePage: React.FC = () => {
                       <span className="font-bold text-emerald-800 text-[11px] block mb-1">Pipeline Strengths:</span>
                       <ul className="space-y-1">
                         {dealAiRisk.keyStrengths.map((str, i) => (
-                          <li key={i} className="text-[11px] text-emerald-700 flex items-start gap-1.5">
-                            <span className="text-emerald-500">•</span>
+                          <li key={i} className="text-[11px] text-emerald-700 flex items-start gap-1.5 font-medium">
+                            <span className="text-emerald-600 font-bold leading-none mt-0.5">•</span>
                             <span>{str}</span>
                           </li>
                         ))}
@@ -288,10 +288,10 @@ export const PipelinePage: React.FC = () => {
                 onDismiss={() => handleInsightFeedback(nbaData.insightId, 'dismissed')}
                 acceptLabel="Execute Action"
               >
-                <div className="my-2 p-2.5 rounded-lg bg-white border border-orange-100 text-xs text-slate-700 space-y-1">
-                  <p className="leading-relaxed">{nbaData.suggestedContent}</p>
-                  <div className="flex items-center gap-2 pt-1 text-[10px] text-slate-500">
-                    <span className="font-semibold text-orange-600 uppercase">{nbaData.actionType}</span>
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-xs text-slate-700 space-y-2">
+                  <p className="leading-relaxed font-medium text-slate-800">{nbaData.suggestedContent}</p>
+                  <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500 border-t border-slate-200/60">
+                    <span className="font-bold text-orange-600 uppercase tracking-wide">{nbaData.actionType}</span>
                     <span>·</span>
                     <span className="capitalize font-bold text-amber-700">Priority: {nbaData.priority}</span>
                     <span>·</span>

@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -174,7 +175,7 @@ const RequestRegularizationModal: React.FC<RequestRegularizationModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Reason / Type</label>
-            <select
+            <ThemedSelect
               value={type}
               onChange={(e) => setType(e.target.value as RegularizationType)}
               className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-sm text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -184,7 +185,7 @@ const RequestRegularizationModal: React.FC<RequestRegularizationModalProps> = ({
                   {label}
                 </option>
               ))}
-            </select>
+            </ThemedSelect>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -1553,7 +1554,7 @@ const ShiftRostering: React.FC = () => {
             <form onSubmit={handleAssignShift} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Target Shift</label>
-                <select
+                <ThemedSelect
                   value={selectedShiftId}
                   onChange={(e) => setSelectedShiftId(e.target.value)}
                   className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-sm text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -1564,7 +1565,7 @@ const ShiftRostering: React.FC = () => {
                       {s.name} ({s.code}) — {s.startTime} to {s.endTime}
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

@@ -55,7 +55,7 @@ class InventoryOcrService {
           grandTotal: pyData.grandTotal,
           confidence: pyData.confidenceScore,
           matchedPo: targetPo ? { _id: targetPo._id, poNumber: targetPo.poNumber } : null,
-          extractionSource: res.meta?.isFallback ? 'python_fallback' : 'python_rapidocr_groq',
+          extractionSource: 'python_rapidocr_groq',
           isGroundingVerified: pyData.isGroundingVerified,
           needsManualReview: pyData.needsManualReview,
         };
@@ -123,55 +123,12 @@ Do NOT output markdown backticks or any conversation. Output only a valid JSON o
           extractionSource = 'gemini_vision';
         }
       } catch (err) {
-        // Fallback to simulated extraction
+        console.error('[inventoryOcrService] Document OCR error:', err.message);
       }
     }
 
-    // 2. Deterministic / Fallback Parser if Gemini fails or is offline
     if (!extractedData) {
-      // If a target PO was provided, generate a simulated high-accuracy extraction based on target PO
-      if (targetPo) {
-        extractedData = {
-          documentType: 'supplier_invoice',
-          documentNumber: `INV-${targetPo.poNumber.replace(/^PO-/, '')}-${Math.floor(100 + Math.random() * 900)}`,
-          documentDate: new Date().toISOString().split('T')[0],
-          supplierName: targetPo.supplierId?.name || 'Authorized Supplier',
-          currency: targetPo.currency || 'USD',
-          lineItems: targetPo.items.map((it) => {
-            const qty = it.orderedQuantity !== undefined ? it.orderedQuantity : (it.quantity || 1);
-            return {
-              sku: it.itemId?.sku || 'SKU-GEN',
-              description: it.description || it.itemId?.name || 'Inventory Item',
-              quantity: qty,
-              unitPrice: it.unitPrice,
-              totalPrice: roundMoney(qty * it.unitPrice),
-            };
-          }),
-          taxAmount: roundMoney(targetPo.taxTotal || 0),
-          grandTotal: roundMoney(targetPo.totalAmount || 0),
-          confidence: 0.88,
-        };
-      } else {
-        extractedData = {
-          documentType: 'delivery_challan',
-          documentNumber: `CHL-${Date.now().toString().slice(-6)}`,
-          documentDate: new Date().toISOString().split('T')[0],
-          supplierName: 'Incoming Logistics Vendor',
-          currency: 'USD',
-          lineItems: [
-            {
-              sku: 'SKU-ITEM-001',
-              description: 'Standard Logistics Parcel Package',
-              quantity: 10,
-              unitPrice: 50.0,
-              totalPrice: 500.0,
-            },
-          ],
-          taxAmount: 0.0,
-          grandTotal: 500.0,
-          confidence: 0.80,
-        };
-      }
+      throw new Error('Inventory Document OCR extraction failed: AI model did not parse document.');
     }
 
     // 3. PO Line Item Matching and Discrepancy Detection

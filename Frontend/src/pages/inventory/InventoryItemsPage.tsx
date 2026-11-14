@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -175,7 +176,7 @@ export const InventoryItemsPage: React.FC = () => {
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 font-medium">Category:</span>
-            <select
+            <ThemedSelect
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
@@ -186,12 +187,12 @@ export const InventoryItemsPage: React.FC = () => {
                   {c.name}
                 </option>
               ))}
-            </select>
+            </ThemedSelect>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 font-medium">Tracking:</span>
-            <select
+            <ThemedSelect
               value={selectedTracking}
               onChange={(e) => setSelectedTracking(e.target.value)}
               className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
@@ -200,7 +201,7 @@ export const InventoryItemsPage: React.FC = () => {
               <option value="none">Standard (None)</option>
               <option value="batch">Batch / Lot</option>
               <option value="serial">Serial Number</option>
-            </select>
+            </ThemedSelect>
           </div>
         </div>
       </div>

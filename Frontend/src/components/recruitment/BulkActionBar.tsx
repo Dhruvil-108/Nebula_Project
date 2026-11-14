@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -90,7 +91,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
             <div className="flex items-center gap-2">
               {/* Stage Move Dropdown */}
               <div className="relative">
-                <select
+                <ThemedSelect
                   value={targetStage}
                   onChange={(e) => {
                     setTargetStage(e.target.value);
@@ -107,7 +108,7 @@ export const BulkActionBar: React.FC<BulkActionBarProps> = ({
                       {STAGE_LABELS[stg]}
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               {/* Quick Reject Button */}

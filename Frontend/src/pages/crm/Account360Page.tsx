@@ -337,22 +337,22 @@ export const Account360Page: React.FC = () => {
                 }}
                 acceptLabel="Adopt Strategy"
               >
-                <div className="my-2 p-3 rounded-xl bg-white border border-orange-100 space-y-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-3 text-xs">
                   <div>
-                    <h4 className="font-bold text-slate-800">Executive Summary:</h4>
-                    <p className="text-slate-700 mt-0.5 leading-relaxed">{ai360.executiveSummary}</p>
+                    <h4 className="font-bold text-slate-900">Executive Summary:</h4>
+                    <p className="text-slate-700 mt-1 leading-relaxed font-medium">{ai360.executiveSummary}</p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {/* Expansion Opportunities */}
                     {ai360.expansionOpportunities && ai360.expansionOpportunities.length > 0 && (
-                      <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-100 space-y-1">
-                        <span className="font-bold text-emerald-800 text-[11px] block">Expansion Opportunities:</span>
-                        <ul className="space-y-0.5">
+                      <div className="p-3 rounded-xl bg-white border border-emerald-200/80 shadow-2xs space-y-1.5">
+                        <span className="font-bold text-emerald-800 text-[11px] block uppercase tracking-wider">Expansion Opportunities:</span>
+                        <ul className="space-y-1">
                           {ai360.expansionOpportunities.map((op, i) => (
-                            <li key={i} className="text-[11px] text-emerald-700 flex items-start gap-1.5">
-                              <span className="text-emerald-500 font-bold">•</span>
-                              <span>{op}</span>
+                            <li key={i} className="text-[11px] text-emerald-700 flex items-start gap-1.5 font-medium">
+                              <span className="text-emerald-500 font-bold leading-none mt-0.5">•</span>
+                              <span className="leading-tight">{op}</span>
                             </li>
                           ))}
                         </ul>
@@ -361,13 +361,13 @@ export const Account360Page: React.FC = () => {
 
                     {/* Risk Factors */}
                     {ai360.riskFactors && ai360.riskFactors.length > 0 && (
-                      <div className="p-2.5 rounded-lg bg-rose-50/70 border border-rose-100 space-y-1">
-                        <span className="font-bold text-rose-800 text-[11px] block">Risk Factors:</span>
-                        <ul className="space-y-0.5">
+                      <div className="p-3 rounded-xl bg-white border border-rose-200/80 shadow-2xs space-y-1.5">
+                        <span className="font-bold text-rose-800 text-[11px] block uppercase tracking-wider">Risk Factors:</span>
+                        <ul className="space-y-1">
                           {ai360.riskFactors.map((rf, i) => (
-                            <li key={i} className="text-[11px] text-rose-700 flex items-start gap-1.5">
-                              <span className="text-rose-500 font-bold">•</span>
-                              <span>{rf}</span>
+                            <li key={i} className="text-[11px] text-rose-700 flex items-start gap-1.5 font-medium">
+                              <span className="text-rose-500 font-bold leading-none mt-0.5">•</span>
+                              <span className="leading-tight">{rf}</span>
                             </li>
                           ))}
                         </ul>
@@ -376,9 +376,9 @@ export const Account360Page: React.FC = () => {
                   </div>
 
                   {/* Recommended Next Step */}
-                  <div className="p-2.5 rounded-lg bg-orange-50/60 border border-orange-100 text-xs text-orange-950">
+                  <div className="p-3 rounded-xl bg-orange-50/80 border border-orange-200/80 text-xs text-orange-950">
                     <span className="font-bold text-orange-800">Recommended Next Step: </span>
-                    <span>{ai360.recommendedNextStep}</span>
+                    <span className="font-medium text-slate-800">{ai360.recommendedNextStep}</span>
                   </div>
                 </div>
               </AiSuggestionBadge>

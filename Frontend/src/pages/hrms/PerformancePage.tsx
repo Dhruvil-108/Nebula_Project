@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -395,7 +396,7 @@ export const PerformancePage: React.FC = () => {
             <div className="flex items-center gap-2">
               <Filter className="w-3.5 h-3.5 text-[#6B6B6B]" />
               <span className="text-xs text-[#6B6B6B]">Status:</span>
-              <select
+              <ThemedSelect
                 value={goalStatusFilter}
                 onChange={(e) => setGoalStatusFilter(e.target.value)}
                 className="text-xs font-medium text-[#1A1A1A] bg-[#FBF8F4] border border-[#ECE0D6] rounded-lg px-2.5 py-1.5 outline-none"
@@ -406,7 +407,7 @@ export const PerformancePage: React.FC = () => {
                 <option value="at_risk">At Risk</option>
                 <option value="behind">Behind</option>
                 <option value="not_started">Not Started</option>
-              </select>
+              </ThemedSelect>
             </div>
           </div>
 
@@ -1110,7 +1111,7 @@ export const PerformancePage: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-[#1A1A1A] mb-1">Assignee Employee</label>
-                <select
+                <ThemedSelect
                   value={newGoal.employeeId}
                   onChange={(e) => setNewGoal({ ...newGoal, employeeId: e.target.value })}
                   className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1121,7 +1122,7 @@ export const PerformancePage: React.FC = () => {
                       {e.fullName} ({e.employeeCode})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -1138,7 +1139,7 @@ export const PerformancePage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Category</label>
-                  <select
+                  <ThemedSelect
                     value={newGoal.category}
                     onChange={(e) => setNewGoal({ ...newGoal, category: e.target.value as GoalCategory })}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1149,7 +1150,7 @@ export const PerformancePage: React.FC = () => {
                     <option value="leadership">Leadership</option>
                     <option value="personal_growth">Personal Growth</option>
                     <option value="general">General</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Due Date</label>
@@ -1338,7 +1339,7 @@ export const PerformancePage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Period</label>
-                  <select
+                  <ThemedSelect
                     value={newCycle.reviewPeriod}
                     onChange={(e) => setNewCycle({ ...newCycle, reviewPeriod: e.target.value as any })}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1346,7 +1347,7 @@ export const PerformancePage: React.FC = () => {
                     <option value="quarterly">Quarterly</option>
                     <option value="annual">Annual</option>
                     <option value="semi_annual">Semi-Annual</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Due Date</label>
@@ -1417,7 +1418,7 @@ export const PerformancePage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Performance (1-3)</label>
-                  <select
+                  <ThemedSelect
                     value={calibratePerfScore}
                     onChange={(e) => setCalibratePerfScore(Number(e.target.value))}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1425,11 +1426,11 @@ export const PerformancePage: React.FC = () => {
                     <option value={1}>1 — Low / Developing</option>
                     <option value={2}>2 — Solid / Consistent</option>
                     <option value={3}>3 — High / Exceeding</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Potential (1-3)</label>
-                  <select
+                  <ThemedSelect
                     value={calibratePotScore}
                     onChange={(e) => setCalibratePotScore(Number(e.target.value))}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1437,7 +1438,7 @@ export const PerformancePage: React.FC = () => {
                     <option value={1}>1 — Solid in Current Role</option>
                     <option value={2}>2 — Lateral Growth Potential</option>
                     <option value={3}>3 — Fast-Track Leadership</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 
@@ -1531,7 +1532,7 @@ export const PerformancePage: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-[#1A1A1A] mb-1">Self Rating (1 to 5 Stars)</label>
-                <select
+                <ThemedSelect
                   value={selfRating}
                   onChange={(e) => setSelfRating(Number(e.target.value))}
                   className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1541,7 +1542,7 @@ export const PerformancePage: React.FC = () => {
                   <option value={3}>3 — Meets Expectations</option>
                   <option value={2}>2 — Partially Meets Expectations</option>
                   <option value={1}>1 — Unsatisfactory</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -1634,7 +1635,7 @@ export const PerformancePage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Performance (1 to 5)</label>
-                  <select
+                  <ThemedSelect
                     value={mgrRating}
                     onChange={(e) => setMgrRating(Number(e.target.value))}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1644,11 +1645,11 @@ export const PerformancePage: React.FC = () => {
                     <option value={3}>3 — Meets Expectations</option>
                     <option value={2}>2 — Needs Improvement</option>
                     <option value={1}>1 — Unsatisfactory</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
                 <div>
                   <label className="block font-semibold text-[#1A1A1A] mb-1">Potential (1 to 3)</label>
-                  <select
+                  <ThemedSelect
                     value={mgrPotRating}
                     onChange={(e) => setMgrPotRating(Number(e.target.value))}
                     className="w-full bg-[#FBF8F4] border border-[#ECE0D6] rounded-xl px-3 py-2 text-[#1A1A1A]"
@@ -1656,7 +1657,7 @@ export const PerformancePage: React.FC = () => {
                     <option value={3}>3 — High Potential</option>
                     <option value={2}>2 — Medium Potential</option>
                     <option value={1}>1 — Low Potential</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 

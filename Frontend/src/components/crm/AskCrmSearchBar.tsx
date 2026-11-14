@@ -160,15 +160,15 @@ export const AskCrmSearchBar: React.FC<AskCrmSearchBarProps> = ({
             </div>
 
             {/* Explanation & Validated Filter JSON Box */}
-            <div className="rounded-xl border border-orange-100 bg-orange-50/40 p-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs text-orange-950 font-semibold">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs text-slate-900 font-semibold">
                 <Filter className="w-3.5 h-3.5 text-orange-600" />
                 <span>Compiler Explanation:</span>
                 <span className="text-slate-700 font-normal">{lastResponse.explanation}</span>
               </div>
 
               {/* Strict Filter JSON Specification pill */}
-              <div className="text-[11px] font-mono bg-white rounded-lg p-2.5 border border-orange-200/80 text-slate-700">
+              <div className="text-[11px] font-mono bg-white rounded-lg p-2.5 border border-slate-200 text-slate-700 shadow-2xs">
                 <div className="flex items-center justify-between text-[10px] text-slate-500 mb-1">
                   <span className="flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3 text-emerald-600" />

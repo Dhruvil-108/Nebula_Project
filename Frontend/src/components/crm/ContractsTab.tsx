@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -317,7 +318,7 @@ export const ContractsTab: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Company *</label>
-                    <select
+                    <ThemedSelect
                       required
                       value={companyId}
                       onChange={(e) => setCompanyId(e.target.value)}
@@ -329,11 +330,11 @@ export const ContractsTab: React.FC = () => {
                           {c.name}
                         </option>
                       ))}
-                    </select>
+                    </ThemedSelect>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Linked Deal</label>
-                    <select
+                    <ThemedSelect
                       value={dealId}
                       onChange={(e) => setDealId(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-[#ECE0D6]"
@@ -344,7 +345,7 @@ export const ContractsTab: React.FC = () => {
                           {d.dealName}
                         </option>
                       ))}
-                    </select>
+                    </ThemedSelect>
                   </div>
                 </div>
 

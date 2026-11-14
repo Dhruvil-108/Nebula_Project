@@ -30,7 +30,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+            className="fixed inset-x-0 -top-8 bottom-0 z-[100] bg-slate-900/20 backdrop-blur-[1px]"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -41,7 +41,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className={`fixed inset-y-0 right-0 z-50 flex flex-col bg-white border-l border-[#ECE0D6] shadow-2xl w-full ${
+            className={`fixed top-[-2rem] bottom-0 right-0 z-[110] flex min-w-0 flex-col bg-white border-l border-[#ECE0D6] shadow-2xl w-full ${
               width === 'lg' ? 'sm:max-w-xl' : 'sm:max-w-md'
             }`}
             role="dialog"
@@ -65,7 +65,7 @@ export const Drawer: React.FC<DrawerProps> = ({
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+            <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-6 py-5">{children}</div>
 
             {/* Footer */}
             {footer && (

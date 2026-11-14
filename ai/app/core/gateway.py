@@ -1,6 +1,7 @@
 import time
 from typing import Any, Callable, Type
 
+from fastapi import HTTPException
 from pydantic import BaseModel
 
 from app.config import get_settings
@@ -125,40 +126,57 @@ async def run_task(
         if use_cache and result_data:
             await cache_service.set(cache_key, result_data, ttl=cache_ttl)
 
-    except OfflineModeError:
-        fallback_reason = "offline_mode"
-    except CircuitBreakerOpenError:
-        fallback_reason = "circuit_breaker_open"
-    except GroqTimeoutError:
-        fallback_reason = "groq_timeout"
-    except RateLimitExceededError:
-        raise
-    except NebulaAIError as nae:
-        fallback_reason = nae.fallback_reason
     except Exception as exc:
-        fallback_reason = f"error_{type(exc).__name__.lower()}"
+        # User requirement: NO FALLBACKS. If AI fails, raise error with reason so user receives explicit toast.
+        err_msg = str(exc)
+        if isinstance(exc, CircuitBreakerOpenError):
+            err_msg = "AI circuit breaker is temporarily open due to upstream rate limits or connectivity issues. Please try again in 30 seconds."
+        elif isinstance(exc, GroqTimeoutError):
+            err_msg = "Groq AI request timed out. Upstream model took longer than configured limit."
+        elif isinstance(exc, OfflineModeError):
+            err_msg = "AI Service is operating in offline mode. Please enable live AI in configuration."
 
-    # 7. Fallback Execution if LLM did not complete successfully
-    is_fallback = False
+        latency_ms = int((time.time() - start_time) * 1000)
+        meta = build_meta(
+            provider="groq",
+            model=settings.GROQ_MODEL,
+            latency_ms=latency_ms,
+            input_hash=input_hash,
+            tokens_in=tokens_in,
+            tokens_out=tokens_out,
+            cache_hit=False,
+            is_fallback=False,
+            fallback_reason=f"error_{type(exc).__name__.lower()}",
+            prompt_version=spec.version,
+            injection_flagged=injection_flagged,
+        )
+        log_task_execution(task, tenant.organizationId, meta)
+
+        raise HTTPException(
+            status_code=502 if not isinstance(exc, RateLimitExceededError) else 429,
+            detail=f"AI Service Failure ({task}): {err_msg}"
+        )
+
+    # 7. Disallow silent fallback
     if result_data is None:
-        is_fallback = True
-        result_data = fallback_fn(tenant, sanitized_payload)
-        # Apply output hardening to fallback as well
-        result_data = harden_output_strings(result_data)
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI Service Failure ({task}): Model returned empty or unparseable output."
+        )
 
     latency_ms = int((time.time() - start_time) * 1000)
 
     # 8. Build Meta and Log
     meta = build_meta(
-        provider="fallback" if is_fallback else "groq",
-        model="deterministic_rules" if is_fallback else settings.GROQ_MODEL,
+        provider="groq",
+        model=settings.GROQ_MODEL,
         latency_ms=latency_ms,
         input_hash=input_hash,
         tokens_in=tokens_in,
         tokens_out=tokens_out,
         cache_hit=False,
-        is_fallback=is_fallback,
-        fallback_reason=fallback_reason,
+        is_fallback=False,
+        fallback_reason=None,
         prompt_version=spec.version,
         injection_flagged=injection_flagged,
     )

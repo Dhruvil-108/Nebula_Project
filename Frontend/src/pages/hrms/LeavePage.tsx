@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -181,7 +182,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClose, leav
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Leave Category</label>
-            <select
+            <ThemedSelect
               value={leaveTypeId}
               onChange={(e) => setLeaveTypeId(e.target.value)}
               className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-sm text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -192,7 +193,7 @@ const ApplyLeaveModal: React.FC<ApplyLeaveModalProps> = ({ isOpen, onClose, leav
                   {lt.name} {lt.code ? `(${lt.code})` : ''} — {lt.annualQuota} days/yr {lt.sandwichRuleEnabled ? '• Sandwich Rule Active' : ''}
                 </option>
               ))}
-            </select>
+            </ThemedSelect>
             {selectedType && (
               <div className="flex items-center gap-3 mt-1.5 text-[11px] text-[#6B6B6B]">
                 {selectedType.priorNoticeDays ? (
@@ -386,14 +387,14 @@ const RequestCompOffModal: React.FC<RequestCompOffModalProps> = ({ isOpen, onClo
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Claim Type</label>
-              <select
+              <ThemedSelect
                 value={grantedDays}
                 onChange={(e) => setGrantedDays(Number(e.target.value))}
                 className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-sm text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
               >
                 <option value={0.5}>Half Day (0.5 Day)</option>
                 <option value={1.0}>Full Day (1.0 Day)</option>
-              </select>
+              </ThemedSelect>
             </div>
           </div>
 
@@ -597,7 +598,7 @@ const LeaveLedgerView: React.FC = () => {
       {/* Filters bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <select
+          <ThemedSelect
             value={transactionType}
             onChange={(e) => setTransactionType(e.target.value)}
             className="rounded-xl border border-[#ECE0D6] bg-white px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -608,8 +609,8 @@ const LeaveLedgerView: React.FC = () => {
                 {label}
               </option>
             ))}
-          </select>
-          <select
+          </ThemedSelect>
+          <ThemedSelect
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
             className="rounded-xl border border-[#ECE0D6] bg-white px-3 py-1.5 text-xs text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -619,7 +620,7 @@ const LeaveLedgerView: React.FC = () => {
                 {y}
               </option>
             ))}
-          </select>
+          </ThemedSelect>
         </div>
         <button
           type="button"
@@ -1227,7 +1228,7 @@ const PolicyAndAccruals: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <select
+            <ThemedSelect
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(Number(e.target.value))}
               className="rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-xs text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -1237,8 +1238,8 @@ const PolicyAndAccruals: React.FC = () => {
                   Month {i + 1} ({new Date(2026, i).toLocaleString([], { month: 'short' })})
                 </option>
               ))}
-            </select>
-            <select
+            </ThemedSelect>
+            <ThemedSelect
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
               className="rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-xs text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -1248,7 +1249,7 @@ const PolicyAndAccruals: React.FC = () => {
                   {y}
                 </option>
               ))}
-            </select>
+            </ThemedSelect>
             <button
               type="button"
               onClick={handleRunAccrual}
@@ -1406,7 +1407,7 @@ const PolicyAndAccruals: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Accrual Frequency</label>
-                  <select
+                  <ThemedSelect
                     value={accrualFrequency}
                     onChange={(e) => setAccrualFrequency(e.target.value as any)}
                     className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-sm text-[#1A1A1A] focus:outline-none focus:ring-1 focus:ring-[#f97316] focus:border-[#f97316]"
@@ -1415,7 +1416,7 @@ const PolicyAndAccruals: React.FC = () => {
                     <option value="quarterly">Quarterly</option>
                     <option value="yearly">Yearly</option>
                     <option value="none">None (Static)</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Monthly Rate (d/mo)</label>

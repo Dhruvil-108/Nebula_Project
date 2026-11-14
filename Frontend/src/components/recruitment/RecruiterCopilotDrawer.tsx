@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -71,7 +72,7 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-black/40 backdrop-blur-2xs"
+          className="absolute inset-0 bg-slate-900/20 backdrop-blur-[1px]"
           onClick={onClose}
         />
 
@@ -82,7 +83,7 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="w-screen max-w-lg bg-white border-l border-[#ECE0D6] shadow-2xl flex flex-col"
+            className="w-screen max-w-lg min-w-0 bg-white border-l border-[#ECE0D6] shadow-2xl flex flex-col"
           >
             {/* Header */}
             <div className="px-6 py-4 border-b border-[#ECE0D6] bg-[#FBF8F4] flex items-center justify-between">
@@ -106,7 +107,7 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
             </div>
 
             {/* Body */}
-            <div className="p-6 overflow-y-auto space-y-5 flex-1">
+            <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-5">
               {/* Action Tabs */}
               <div className="grid grid-cols-3 gap-1 bg-[#FBF8F4] p-1 rounded-xl border border-[#ECE0D6]">
                 <button
@@ -148,7 +149,7 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Target Candidate</label>
-                  <select
+                  <ThemedSelect
                     value={selectedCandidateId}
                     onChange={(e) => setSelectedCandidateId(e.target.value)}
                     className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-xs text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#f97316]/25 focus:border-[#f97316]"
@@ -159,12 +160,12 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
                         {c.fullName} ({c.candidateCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1A1A1A] mb-1">Target Job Vacancy (Optional)</label>
-                  <select
+                  <ThemedSelect
                     value={selectedJobId}
                     onChange={(e) => setSelectedJobId(e.target.value)}
                     className="w-full rounded-xl border border-[#ECE0D6] bg-white px-3 py-2 text-xs text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#f97316]/25 focus:border-[#f97316]"
@@ -175,7 +176,7 @@ export const RecruiterCopilotDrawer: React.FC<RecruiterCopilotDrawerProps> = ({
                         {j.title} ({j.jobCode})
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>

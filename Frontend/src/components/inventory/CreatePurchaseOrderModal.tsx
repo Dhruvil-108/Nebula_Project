@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Trash2, FileCheck, Building2, Truck, Calendar } from 'lucide-react';
@@ -173,7 +174,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                   <Truck className="w-3.5 h-3.5 text-slate-400" />
                   Supplier / Vendor <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={supplierId}
                   onChange={(e) => setSupplierId(e.target.value)}
@@ -185,7 +186,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                       {s.name} ({s.supplierCode})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
@@ -193,7 +194,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                   <Building2 className="w-3.5 h-3.5 text-slate-400" />
                   Ship-to Warehouse <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={warehouseId}
                   onChange={(e) => setWarehouseId(e.target.value)}
@@ -205,7 +206,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                       {w.name} ({w.code})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
             </div>
 
@@ -226,7 +227,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Terms</label>
-                <select
+                <ThemedSelect
                   value={paymentTerms}
                   onChange={(e) => setPaymentTerms(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -236,19 +237,19 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                   <option value="Net 60">Net 60 Days</option>
                   <option value="Due on Receipt">Due on Receipt / COD</option>
                   <option value="100% Advance">100% Advance</option>
-                </select>
+                </ThemedSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">PO Status</label>
-                <select
+                <ThemedSelect
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 >
                   <option value="ordered">Ordered (Ready for GRN)</option>
                   <option value="draft">Draft (Review Needed)</option>
-                </select>
+                </ThemedSelect>
               </div>
             </div>
 
@@ -274,7 +275,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                     className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl grid grid-cols-12 gap-2 items-center"
                   >
                     <div className="col-span-12 md:col-span-4">
-                      <select
+                      <ThemedSelect
                         required
                         value={line.itemId}
                         onChange={(e) => handleLineChange(idx, 'itemId', e.target.value)}
@@ -286,7 +287,7 @@ export const CreatePurchaseOrderModal: React.FC<CreatePurchaseOrderModalProps> =
                             [{it.sku}] {it.name}
                           </option>
                         ))}
-                      </select>
+                      </ThemedSelect>
                     </div>
 
                     <div className="col-span-4 md:col-span-2">

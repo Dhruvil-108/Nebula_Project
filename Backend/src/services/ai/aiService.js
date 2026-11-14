@@ -1,8 +1,6 @@
 const crypto = require('crypto');
 const AiPythonClient = require('../aiPythonClient');
 const groqProvider = require('./providers/groqProvider');
-const geminiProvider = require('./providers/geminiProvider');
-const fallbackProvider = require('./providers/fallbackProvider');
 const AiRun = require('../../models/AiRun');
 const RecruitmentSettings = require('../../models/RecruitmentSettings');
 
@@ -77,7 +75,7 @@ class AiService {
               totalTokens: (res.meta?.tokensIn || 0) + (res.meta?.tokensOut || 0),
             },
             latencyMs: res.meta?.latencyMs || 0,
-            isFallback: Boolean(res.meta?.isFallback),
+            isFallback: false,
           };
         } catch (err) {
           console.warn(`[AiService] Python AI call for "${task}" failed, falling back to legacy Node provider:`, err.message);
@@ -96,45 +94,26 @@ class AiService {
     let tokens = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
     let latencyMs = 0;
 
-    // 3. Try Groq Provider first if configured
-    if (groqProvider.isConfigured()) {
-      try {
-        const result = await groqProvider.generate(task, promptText);
-        const validatedOutput = promptDef.outputSchema.parse(result.data);
-        outputData = validatedOutput;
-        tokens = result.tokens;
-        latencyMs = result.latencyMs;
-        modelName = result.model;
-        providerName = 'groq';
-      } catch (groqErr) {
-        console.warn(`[AiService] Groq provider failed for task "${task}": ${groqErr.message}. Trying next provider.`);
-      }
+    // 3. Strictly use Groq Provider (no fallbacks)
+    if (!groqProvider.isConfigured()) {
+      throw new Error(`AI generation failed for task "${task}": GROQ_API_KEY is not configured.`);
     }
 
-    // 4. Try Gemini Provider if Groq was not used or failed
-    if (!outputData && geminiProvider.isConfigured()) {
-      try {
-        const result = await geminiProvider.generate(task, promptText);
-        // Validate with Zod outputSchema
-        const validatedOutput = promptDef.outputSchema.parse(result.data);
-        outputData = validatedOutput;
-        tokens = result.tokens;
-        latencyMs = result.latencyMs;
-        modelName = result.model;
-        providerName = 'gemini';
-      } catch (geminiErr) {
-        console.warn(`[AiService] Gemini provider failed for task "${task}": ${geminiErr.message}. Falling back to deterministic engine.`);
-      }
+    try {
+      const result = await groqProvider.generate(task, promptText);
+      const validatedOutput = promptDef.outputSchema.parse(result.data);
+      outputData = validatedOutput;
+      tokens = result.tokens;
+      latencyMs = result.latencyMs;
+      modelName = result.model;
+      providerName = 'groq';
+    } catch (groqErr) {
+      console.error(`[AiService] Groq provider failed for task "${task}":`, groqErr.message);
+      throw new Error(`AI generation failed (${task}): ${groqErr.message}`);
     }
 
-    // 5. Fallback Provider if all external providers failed or unconfigured
     if (!outputData) {
-      const startFallback = Date.now();
-      const fallbackResult = await fallbackProvider.generate(task, validatedInput);
-      outputData = promptDef.outputSchema.parse(fallbackResult);
-      latencyMs = Date.now() - startFallback;
-      providerName = 'fallback';
-      modelName = 'local-template-v1';
+      throw new Error(`AI generation failed for task "${task}": Model returned empty response.`);
     }
 
     // 5. Audit Log to AiRun

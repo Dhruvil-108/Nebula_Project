@@ -1,3 +1,4 @@
+import ThemedSelect from '../ui/ThemedSelect';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FileSpreadsheet, Plus, AlertCircle, Building2, DollarSign } from 'lucide-react';
@@ -150,7 +151,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                   <label className={labelCls}>
                     Department <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <ThemedSelect
                     required
                     value={departmentId}
                     onChange={(e) => setDepartmentId(e.target.value)}
@@ -162,7 +163,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                         {dept.name}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 
@@ -170,7 +171,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Hiring Reason</label>
-                  <select
+                  <ThemedSelect
                     value={reason}
                     onChange={(e) => setReason(e.target.value as any)}
                     className={inputCls}
@@ -178,7 +179,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                     <option value="new_headcount">New Headcount</option>
                     <option value="replacement">Backfill / Replacement</option>
                     <option value="expansion">Team Expansion</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -194,7 +195,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
 
                 <div>
                   <label className={labelCls}>Employment Type</label>
-                  <select
+                  <ThemedSelect
                     value={employmentType}
                     onChange={(e) => setEmploymentType(e.target.value)}
                     className={inputCls}
@@ -204,7 +205,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                         {EMPLOYMENT_TYPE_LABELS[t]}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
               </div>
 
@@ -212,7 +213,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className={labelCls}>Seniority Level</label>
-                  <select
+                  <ThemedSelect
                     value={experienceLevel}
                     onChange={(e) => setExperienceLevel(e.target.value)}
                     className={inputCls}
@@ -222,12 +223,12 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                         {EXPERIENCE_LEVEL_LABELS[lvl]}
                       </option>
                     ))}
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
                   <label className={labelCls}>Workplace Arrangement</label>
-                  <select
+                  <ThemedSelect
                     value={locationType}
                     onChange={(e) => setLocationType(e.target.value)}
                     className={inputCls}
@@ -235,7 +236,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                     <option value="remote">Remote</option>
                     <option value="hybrid">Hybrid</option>
                     <option value="on_site">On-site</option>
-                  </select>
+                  </ThemedSelect>
                 </div>
 
                 <div>
@@ -259,7 +260,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[11px] font-medium text-[#64748b] mb-1">Currency</label>
-                    <select
+                    <ThemedSelect
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value)}
                       className={inputCls}
@@ -268,7 +269,7 @@ export const CreateRequisitionModal: React.FC<CreateRequisitionModalProps> = ({
                       <option value="INR">INR (₹)</option>
                       <option value="EUR">EUR (€)</option>
                       <option value="GBP">GBP (£)</option>
-                    </select>
+                    </ThemedSelect>
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-[#64748b] mb-1">Min Annual</label>

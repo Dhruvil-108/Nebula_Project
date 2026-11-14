@@ -1,3 +1,4 @@
+import ThemedSelect from '../../components/ui/ThemedSelect';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -492,7 +493,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Source Warehouse / IT Depot <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <ThemedSelect
                   required
                   value={issueWarehouseId}
                   onChange={(e) => setIssueWarehouseId(e.target.value)}
@@ -504,7 +505,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                       {w.name} ({w.code})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div className="space-y-2">
@@ -561,7 +562,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Receiving Warehouse for Restocking
                 </label>
-                <select
+                <ThemedSelect
                   value={returnWarehouseId}
                   onChange={(e) => setReturnWarehouseId(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"
@@ -572,7 +573,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                       {w.name} ({w.code})
                     </option>
                   ))}
-                </select>
+                </ThemedSelect>
               </div>
 
               <div className="space-y-2">
@@ -583,7 +584,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                   return (
                     <div key={itemIdStr} className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-800">{itemName}</span>
-                      <select
+                      <ThemedSelect
                         value={returnConditions[itemIdStr] || 'good'}
                         onChange={(e) => setReturnConditions({ ...returnConditions, [itemIdStr]: e.target.value })}
                         className="px-2 py-1 text-xs border border-slate-200 rounded-lg"
@@ -592,7 +593,7 @@ export const InventoryAssetsIntegrationsPage: React.FC = () => {
                         <option value="fair">Fair (Restock)</option>
                         <option value="damaged">Damaged (Scrap / Repair)</option>
                         <option value="lost">Lost / Unreturned</option>
-                      </select>
+                      </ThemedSelect>
                     </div>
                   );
                 })}
