@@ -844,6 +844,7 @@ const askCrmFilterSchema = z.object({
 
 async function askCrmNaturalLanguageSearch({ prompt, entityType = null, organizationId, user, req }) {
   let filterSpec = null;
+  let inputHash = '';
 
   if (AiPythonClient.isPythonBackend()) {
     try {
@@ -853,6 +854,7 @@ async function askCrmNaturalLanguageSearch({ prompt, entityType = null, organiza
       });
       if (pyRes?.data?.filters) {
         filterSpec = pyRes.data;
+        inputHash = pyRes?.meta?.inputHash || '';
       }
     } catch (e) {
       // Continue to Gemini/local parser fallback
@@ -884,7 +886,7 @@ User Query inside <QUERY>:
 <QUERY>${sanitizeInput(prompt)}</QUERY>
 `;
 
-    const { data: aiResult, inputHash } = await callGroqJson({
+    const groqRes = await callGroqJson({
       prompt: systemPrompt,
       schema: askCrmFilterSchema,
       organizationId,
@@ -892,8 +894,9 @@ User Query inside <QUERY>:
       userId: user?._id,
     });
 
-    if (aiResult) {
-      filterSpec = aiResult;
+    if (groqRes?.data) {
+      filterSpec = groqRes.data;
+      inputHash = groqRes.inputHash || '';
     }
   }
 

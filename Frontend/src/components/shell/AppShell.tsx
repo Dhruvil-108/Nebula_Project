@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { QuickJumpModal } from './QuickJumpModal';
 
 // Map routes to human-readable page titles
 const PAGE_TITLES: Record<string, string> = {
@@ -45,6 +46,7 @@ const PAGE_TITLES: Record<string, string> = {
 export const AppShell: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const location = useLocation();
 
   // Auto-collapse on tablet breakpoint
@@ -64,6 +66,19 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Global Ctrl+K / Cmd+K listener to open Quick Jump command palette anywhere
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickJumpOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, []);
+
   // Close mobile drawer on route change
   useEffect(() => {
     setMobileOpen(false);
@@ -78,6 +93,7 @@ export const AppShell: React.FC = () => {
         onToggle={() => setCollapsed((c) => !c)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
+        onOpenQuickJump={() => setQuickJumpOpen(true)}
       />
 
       {/* ── Main content area ── */}
@@ -86,6 +102,7 @@ export const AppShell: React.FC = () => {
           mobileOpen={mobileOpen}
           onMobileToggle={() => setMobileOpen((o) => !o)}
           pageTitle={pageTitle}
+          onOpenQuickJump={() => setQuickJumpOpen(true)}
         />
 
         <main
@@ -97,6 +114,12 @@ export const AppShell: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* ── Command Palette / Quick Jump Modal ── */}
+      <QuickJumpModal
+        isOpen={quickJumpOpen}
+        onClose={() => setQuickJumpOpen(false)}
+      />
     </div>
   );
 };

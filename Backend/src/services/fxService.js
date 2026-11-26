@@ -28,44 +28,48 @@ async function getFxRate({
     return { rate: 1.0, baseCurrency: base, foreignCurrency: foreign, source: 'identity' };
   }
 
-  // 1. Check database for date-specific rate
-  const rateRecord = await FxRate.findOne({
-    organizationId,
-    baseCurrency: base,
-    foreignCurrency: foreign,
-    effectiveDate: { $lte: new Date(date) },
-  })
-    .sort({ effectiveDate: -1 })
-    .lean();
-
-  if (rateRecord) {
-    return {
-      rate: rateRecord.rate,
+  try {
+    // 1. Check database for date-specific rate
+    const rateRecord = await FxRate.findOne({
+      organizationId,
       baseCurrency: base,
       foreignCurrency: foreign,
-      effectiveDate: rateRecord.effectiveDate,
-      source: rateRecord.source,
-    };
-  }
+      effectiveDate: { $lte: new Date(date) },
+    })
+      .sort({ effectiveDate: -1 })
+      .lean();
 
-  // 2. Check inverse pair in database
-  const inverseRecord = await FxRate.findOne({
-    organizationId,
-    baseCurrency: foreign,
-    foreignCurrency: base,
-    effectiveDate: { $lte: new Date(date) },
-  })
-    .sort({ effectiveDate: -1 })
-    .lean();
+    if (rateRecord) {
+      return {
+        rate: rateRecord.rate,
+        baseCurrency: base,
+        foreignCurrency: foreign,
+        effectiveDate: rateRecord.effectiveDate,
+        source: rateRecord.source,
+      };
+    }
 
-  if (inverseRecord && inverseRecord.rate > 0) {
-    return {
-      rate: Math.round((1 / inverseRecord.rate) * 1000000) / 1000000,
-      baseCurrency: base,
-      foreignCurrency: foreign,
-      effectiveDate: inverseRecord.effectiveDate,
-      source: 'inverse_db',
-    };
+    // 2. Check inverse pair in database
+    const inverseRecord = await FxRate.findOne({
+      organizationId,
+      baseCurrency: foreign,
+      foreignCurrency: base,
+      effectiveDate: { $lte: new Date(date) },
+    })
+      .sort({ effectiveDate: -1 })
+      .lean();
+
+    if (inverseRecord && inverseRecord.rate > 0) {
+      return {
+        rate: Math.round((1 / inverseRecord.rate) * 1000000) / 1000000,
+        baseCurrency: base,
+        foreignCurrency: foreign,
+        effectiveDate: inverseRecord.effectiveDate,
+        source: 'inverse_db',
+      };
+    }
+  } catch (err) {
+    // Fall back to statutory benchmark table
   }
 
   // 3. Fallback using benchmark table

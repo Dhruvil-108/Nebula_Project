@@ -33,6 +33,8 @@ import {
   useCustomFields,
   useCampaigns,
 } from '../../hooks/useCrm';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatMoney } from '../../lib/currency';
 import { crmApi, stageOrder } from '../../lib/crmApi';
 import { Drawer } from '../../components/crm/Drawer';
 import { ActivityTimeline } from '../../components/crm/ActivityTimeline';
@@ -75,6 +77,7 @@ const initialDealForm = {
 };
 
 export const DealsPage: React.FC = () => {
+  const { organization } = useAuth();
   const { can } = useModuleAccess('crm');
   const canCreate = can('create');
   const canDelete = can('delete');
@@ -217,7 +220,7 @@ export const DealsPage: React.FC = () => {
           <p className="text-sm text-[#6B6B6B] mt-1">
             {isLoading
               ? 'Loading deals…'
-              : `${deals?.length ?? 0} deal${(deals?.length ?? 0) === 1 ? '' : 's'} · $${(deals || []).reduce((s, d) => s + (d.amount || 0), 0).toLocaleString()} total value`}
+              : `${deals?.length ?? 0} deal${(deals?.length ?? 0) === 1 ? '' : 's'} · ${formatMoney((deals || []).reduce((s, d) => s + (d.amount || 0), 0), organization?.baseCurrency, { decimals: 0 })} total value`}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -397,7 +400,7 @@ export const DealsPage: React.FC = () => {
                     <td className="px-5 py-3.5 font-medium text-[#1A1A1A]">{deal.dealName}</td>
                     <td className="px-5 py-3.5 text-[#6B6B6B]">{deal.companyId?.name || '—'}</td>
                     <td className="px-5 py-3.5 font-semibold text-[#f97316] font-mono">
-                      ${deal.amount.toLocaleString()}
+                      {formatMoney(deal.amount, organization?.baseCurrency)}
                     </td>
                     <td className="px-5 py-3.5">
                       <StagePill stage={deal.stage} />
@@ -632,7 +635,7 @@ export const DealsPage: React.FC = () => {
         open={!!selectedDealId}
         onClose={() => setSelectedDealId(null)}
         title={dealDetail?.dealName || 'Deal'}
-        subtitle={dealDetail ? [dealDetail.companyId?.name, `$${dealDetail.amount.toLocaleString()}`].filter(Boolean).join(' · ') : undefined}
+        subtitle={dealDetail ? [dealDetail.companyId?.name, formatMoney(dealDetail.amount, organization?.baseCurrency)].filter(Boolean).join(' · ') : undefined}
       >
         {detailLoading || !dealDetail ? (
           <div className="space-y-3 animate-pulse">
@@ -690,7 +693,7 @@ export const DealsPage: React.FC = () => {
               <div>
                 <p className="text-[10px] font-semibold text-[#ea580c] uppercase tracking-wider">Amount</p>
                 <p className="text-xl font-bold text-[#f97316] font-mono">
-                  ${dealDetail.amount.toLocaleString()}
+                  {formatMoney(dealDetail.amount, organization?.baseCurrency)}
                 </p>
               </div>
               <StagePill stage={dealDetail.stage} />

@@ -26,22 +26,26 @@ async function calculatePerDiem({
 
   // Look up rate for destination or tier
   let rateRecord = null;
-  if (destination && destination.trim()) {
-    rateRecord = await PerDiemRate.findOne({
-      organizationId,
-      destination: { $regex: new RegExp(`^${destination.trim()}$`, 'i') },
-      active: true,
-      deletedAt: null,
-    }).lean();
-  }
+  try {
+    if (destination && destination.trim()) {
+      rateRecord = await PerDiemRate.findOne({
+        organizationId,
+        destination: { $regex: new RegExp(`^${destination.trim()}$`, 'i') },
+        active: true,
+        deletedAt: null,
+      }).lean();
+    }
 
-  if (!rateRecord && tier) {
-    rateRecord = await PerDiemRate.findOne({
-      organizationId,
-      tier,
-      active: true,
-      deletedAt: null,
-    }).lean();
+    if (!rateRecord && tier) {
+      rateRecord = await PerDiemRate.findOne({
+        organizationId,
+        tier,
+        active: true,
+        deletedAt: null,
+      }).lean();
+    }
+  } catch (err) {
+    rateRecord = null;
   }
 
   let ratePerDay = 75;

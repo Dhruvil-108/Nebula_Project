@@ -1018,7 +1018,7 @@ export const EmployeesPage: React.FC = () => {
                     <Users className="w-3.5 h-3.5 text-[#f97316]" /> Personal Information
                   </h4>
                   <div className="grid grid-cols-2 gap-3">
-                    <InfoTile label="Date of Birth" value={fmtDate(employeeDetail.personalInfo?.dob)} />
+                    <InfoTile label="Date of Birth" value={fmtDate(employeeDetail.personalInfo?.dob || employeeDetail.personalInfo?.dateOfBirth)} />
                     <InfoTile label="Gender" value={employeeDetail.personalInfo?.gender ? employeeDetail.personalInfo.gender.toUpperCase() : '—'} />
                     <InfoTile label="Marital Status" value={employeeDetail.personalInfo?.maritalStatus ? employeeDetail.personalInfo.maritalStatus.toUpperCase() : '—'} />
                     <InfoTile label="Blood Group" value={employeeDetail.personalInfo?.bloodGroup || '—'} />

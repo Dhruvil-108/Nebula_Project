@@ -103,17 +103,24 @@ const employeeSchema = new mongoose.Schema(
     // ── 360° Dossier: Personal & Demographic ──
     personalInfo: {
       dateOfBirth: { type: Date, default: null },
+      dob: { type: Date, default: null },
       gender: { type: String, trim: true, default: '' },
       maritalStatus: { type: String, trim: true, default: '' },
       bloodGroup: { type: String, trim: true, default: '' },
       nationality: { type: String, trim: true, default: 'Indian' },
       address: { type: String, trim: true, default: '' },
+      currentAddress: { type: String, trim: true, default: '' },
+      permanentAddress: { type: String, trim: true, default: '' },
     },
     // ── 360° Dossier: Statutory & Tax Identification ──
     statutoryIds: {
       taxId: { type: String, trim: true, uppercase: true, default: '' }, // PAN / Tax ID
+      pan: { type: String, trim: true, uppercase: true, default: '' },
       nationalId: { type: String, trim: true, default: '' }, // Aadhaar / SSN
+      aadhaar: { type: String, trim: true, default: '' },
+      uan: { type: String, trim: true, uppercase: true, default: '' },
       passportNumber: { type: String, trim: true, uppercase: true, default: '' },
+      passportExpiry: { type: Date, default: null },
       drivingLicense: { type: String, trim: true, uppercase: true, default: '' },
     },
     // ── 360° Dossier: Bank & Payroll Disbursement ──

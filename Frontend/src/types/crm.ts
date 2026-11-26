@@ -247,6 +247,7 @@ export interface Deal {
   companyId: Pick<Company, '_id' | 'name'> | null;
   contactId: Pick<Contact, '_id' | 'fullName'> | null;
   amount: number;
+  currency?: string;
   probability: number;
   expectedCloseDate: string | null;
   stage: string;

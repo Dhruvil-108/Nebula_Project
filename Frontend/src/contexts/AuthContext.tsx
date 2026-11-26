@@ -31,6 +31,7 @@ interface AuthContextValue extends AuthState {
     organization: Organization
   ) => void;
   logout: () => Promise<void>;
+  updateOrganization: (patch: Partial<Organization>) => void;
 }
 
 // ─────────────────────────────────────────────────────────
@@ -92,6 +93,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Keep the ref in sync so the refresh failure callback always has the latest logout
   logoutRef.current = logout;
 
+  const updateOrganization = useCallback((patch: Partial<Organization>) => {
+    setOrganization((prev) => (prev ? { ...prev, ...patch } : null));
+  }, []);
+
   // ── Silent session restore on page load ──
   useEffect(() => {
     let cancelled = false;
@@ -146,6 +151,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     isLoading,
     login,
     logout,
+    updateOrganization,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -65,7 +65,7 @@ class CalendarService {
       interview.meetingPassword ? `Passcode: ${interview.meetingPassword}` : '',
       interviewerNames ? `Interview Panel: ${interviewerNames}` : '',
       interview.timezone ? `Timezone: ${interview.timezone}` : '',
-      `Status: ${interview.status.toUpperCase()}`,
+      `Status: ${(interview.status || 'scheduled').toUpperCase()}`,
     ]
       .filter(Boolean)
       .join('\n');

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { InventoryItem, TrackingType, ValuationMethod } from '../../types/inventory';
 import { useItemCategories, useWarehouses, useWarehouseBins, useSuppliers } from '../../hooks/useInventory';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface CreateItemModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
   initialData,
   isSubmitting = false,
 }) => {
+  const { organization } = useAuth();
   const { data: categories = [] } = useItemCategories();
   const { data: warehouses = [] } = useWarehouses();
   const { data: suppliersData } = useSuppliers({ limit: 100 });
@@ -50,7 +52,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
   const [reorderPoint, setReorderPoint] = useState(0);
   const [reorderQuantity, setReorderQuantity] = useState(1);
   const [standardCost, setStandardCost] = useState(0);
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(initialData?.currency || organization?.baseCurrency || 'USD');
   const [valuationMethod, setValuationMethod] = useState<ValuationMethod>('fifo');
   const [defaultWarehouseId, setDefaultWarehouseId] = useState('');
   const [defaultBinId, setDefaultBinId] = useState('');

@@ -63,7 +63,7 @@ export const CrmSettingsPage: React.FC = () => {
   const { data: settings, isLoading: isSettingsLoading } = useCrmSettings();
   const updateSettingsMutation = useUpdateCrmSettings();
 
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(organization?.baseCurrency || 'USD');
   const [discountThreshold, setDiscountThreshold] = useState(15);
   const [paymentTerms, setPaymentTerms] = useState(30);
   const [dealLossReasons, setDealLossReasons] = useState<string[]>([]);
@@ -72,7 +72,7 @@ export const CrmSettingsPage: React.FC = () => {
 
   useEffect(() => {
     if (settings) {
-      setCurrency(settings.currency || 'USD');
+      setCurrency(settings.currency || organization?.baseCurrency || 'USD');
       setDiscountThreshold(settings.quoteDiscountApprovalThreshold ?? 15);
       setPaymentTerms(settings.defaultPaymentTermsDays ?? 30);
       setDealLossReasons(settings.dealLossReasons || []);

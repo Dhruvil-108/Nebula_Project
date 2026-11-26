@@ -218,8 +218,14 @@ class GroqClientWrapper:
                     await asyncio.sleep(1.0 * (2 ** retries))
                     continue
 
-                # If json_schema mode was rejected by endpoint, degrade to json_object mode
-                if "response_format" in err_str or "json_schema" in err_str or "schema" in err_str:
+                # If json_schema mode was rejected by endpoint (e.g. 400 BadRequestError on schema or response_format), degrade to json_object mode
+                if (
+                    "response_format" in err_str
+                    or "json_schema" in err_str
+                    or "schema" in err_str
+                    or "badrequesterror" in err_str
+                    or "400" in err_str
+                ):
                     payload_params["response_format"] = {"type": "json_object"}
                     retries += 1
                     continue

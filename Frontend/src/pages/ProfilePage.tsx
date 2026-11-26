@@ -4,7 +4,7 @@ import { AlertCircle, RotateCcw, Home, Pencil, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { apiClient } from '../lib/apiClient';
-import { updateProfile, deleteProfile } from '../lib/profileApi';
+import { updateProfile, deleteProfile, type EmployeeDossier } from '../lib/profileApi';
 import type { Role } from '../types/user';
 
 import { ProfileIdentityCard } from '../components/profile/ProfileIdentityCard';
@@ -24,6 +24,7 @@ export interface ProfileData {
     id: string;
     fullName: string;
     email: string;
+    phone?: string;
     role: Role;
     status: string;
     joinedAt: string;
@@ -48,6 +49,7 @@ export interface ProfileData {
     lateArrivalsThisMonth: number;
     allTimeDaysPresent: number;
   };
+  employee?: EmployeeDossier | null;
 }
 
 // ─────────────────────────────────────────────────────────
@@ -226,10 +228,12 @@ export const ProfilePage: React.FC = () => {
             lateArrivalsThisMonth={attendance?.lateArrivalsThisMonth ?? 0}
           />
 
-          {/* 2. Interactive Tabbed Hub (Workspace Details / Attendance / Permissions) */}
+          {/* 2. Interactive Tabbed Hub (Personal & Statutory / Bank / Timeline / Attendance / Permissions) */}
           <ProfileTabbedHub
             user={user}
             organization={organization}
+            employee={profile.employee}
+            onEdit={() => setEditOpen(true)}
           />
 
           {/* 3. Quick Action Launchpad */}
@@ -243,6 +247,7 @@ export const ProfilePage: React.FC = () => {
         onClose={() => setEditOpen(false)}
         user={user}
         organization={organization}
+        employee={profile.employee}
         isSaving={updateMutation.isPending}
         onSave={(payload) => updateMutation.mutate(payload)}
         isDeleting={deleteMutation.isPending}

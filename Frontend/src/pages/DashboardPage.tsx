@@ -24,8 +24,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { apiClient } from '../lib/apiClient';
+import { isModuleEnabledForOrg } from '../hooks/useModuleAccess';
 import { useCrmSummary } from '../hooks/useCrm';
 import { useHrSummary } from '../hooks/useHrms';
+import { useRecruitmentSummary } from '../hooks/useRecruitment';
+import { useExpenseSummary } from '../hooks/useExpenses';
+import { getAnalyticsOverview } from '../lib/inventoryAnalyticsApi';
 import { KpiCard, KpiCardSkeleton } from '../components/dashboard/KpiCard';
 import { AttendanceCard } from '../components/dashboard/AttendanceCard';
 import { LeaveBalanceCard } from '../components/dashboard/LeaveBalanceCard';
@@ -115,14 +119,38 @@ export const DashboardPage: React.FC = () => {
     refetchInterval: 15000, // Live poll every 15s for attendance synchronization
   });
 
-  // ── CRM/HRMS summary KPIs — only fetched for roles that actually have
-  // module access, so the dashboard never fires doomed 403 requests. ──
-  const canViewCrm = !!user && ['super_admin', 'admin', 'manager', 'sales'].includes(user.role);
-  const canViewHrms = !!user && ['super_admin', 'admin', 'manager', 'hr', 'employee', 'intern'].includes(user.role);
-  const { data: crmSummary, isLoading: isCrmSummaryLoading } = useCrmSummary({ enabled: canViewCrm });
+  // ── CRM/HRMS/Recruitment/Expenses/Inventory summary KPIs ──
+  const canViewCrm =
+    !!user &&
+    isModuleEnabledForOrg(organization, 'crm') &&
+    ['super_admin', 'admin', 'manager', 'sales'].includes(user.role);
+  const canViewHrms =
+    !!user &&
+    isModuleEnabledForOrg(organization, 'hrms') &&
+    ['super_admin', 'admin', 'manager', 'hr', 'employee', 'intern'].includes(user.role);
+  const canViewRecruitment =
+    !!user &&
+    isModuleEnabledForOrg(organization, 'recruitment') &&
+    ['super_admin', 'admin', 'hr', 'recruiter'].includes(user.role);
+  const canViewExpenses =
+    !!user &&
+    isModuleEnabledForOrg(organization, 'expenses') &&
+    ['super_admin', 'admin', 'finance', 'manager'].includes(user.role);
+  const canViewInventory =
+    !!user &&
+    isModuleEnabledForOrg(organization, 'inventory') &&
+    ['super_admin', 'admin', 'inventory_manager', 'inventory_admin', 'warehouse_manager', 'procurement_officer'].includes(user.role as any);
 
-  // ── HRMS summary KPIs (same KpiCard contract) ──
+  const { data: crmSummary, isLoading: isCrmSummaryLoading } = useCrmSummary({ enabled: canViewCrm });
   const { data: hrSummary, isLoading: isHrSummaryLoading } = useHrSummary({ enabled: canViewHrms });
+  const { data: recSummary, isLoading: isRecSummaryLoading } = useRecruitmentSummary();
+  const { data: expSummary, isLoading: isExpSummaryLoading } = useExpenseSummary();
+  const { data: invSummary, isLoading: isInvSummaryLoading } = useQuery({
+    queryKey: ['inventory', 'overview-kpis'],
+    queryFn: () => getAnalyticsOverview(),
+    enabled: canViewInventory,
+    staleTime: 1000 * 60 * 3,
+  });
 
   // ── Leave approvals mutations (for Admin, Super Admin, HR, Manager) ──
   const approveLeaveMutation = useMutation({
@@ -343,6 +371,132 @@ export const DashboardPage: React.FC = () => {
       return crmKpis;
     }
 
+    if (role === 'recruiter') {
+      const metrics = recSummary?.metrics;
+      return [
+        {
+          id: 'rec-active-jobs',
+          title: 'Active Job Openings',
+          value: metrics?.activeJobs ?? 0,
+          trendPercent: null,
+          trendLabel: 'Open requisition postings',
+          iconName: 'Briefcase',
+          colorClasses: 'bg-indigo-500/10 text-indigo-400',
+        },
+        {
+          id: 'rec-pipeline',
+          title: 'Candidates in Pipeline',
+          value: metrics?.candidatesInPipeline ?? 0,
+          trendPercent: null,
+          trendLabel: 'Active hiring funnel',
+          iconName: 'Users',
+          colorClasses: 'bg-orange-500/10 text-orange-400',
+        },
+        {
+          id: 'rec-interviews',
+          title: 'Interviews This Week',
+          value: metrics?.interviewsThisWeek ?? 0,
+          trendPercent: null,
+          trendLabel: 'Scheduled panel debriefs',
+          iconName: 'CalendarClock',
+          colorClasses: 'bg-emerald-500/10 text-emerald-400',
+        },
+        {
+          id: 'rec-pending-offers',
+          title: 'Pending Offers & Hires',
+          value: `${metrics?.pendingOffers ?? 0} offers / ${metrics?.hiredThisMonth ?? 0} hired`,
+          trendPercent: null,
+          trendLabel: 'Awaiting candidate signature',
+          iconName: 'Award',
+          colorClasses: 'bg-rose-500/10 text-rose-400',
+        },
+      ];
+    }
+
+    if (role === 'finance') {
+      const expMetrics = expSummary?.metrics;
+      return [
+        {
+          id: 'fin-pending-claims',
+          title: 'Pending Claims for Review',
+          value: expMetrics?.pendingCount ?? 0,
+          trendPercent: null,
+          trendLabel: `$${(expMetrics?.totalPending ?? 0).toLocaleString()} awaiting approval`,
+          iconName: 'Receipt',
+          colorClasses: 'bg-amber-500/10 text-amber-400',
+        },
+        {
+          id: 'fin-approved-spend',
+          title: 'Total Approved Spend',
+          value: `$${(expMetrics?.totalApproved ?? 0).toLocaleString()}`,
+          trendPercent: null,
+          trendLabel: 'Current fiscal period',
+          iconName: 'CheckCircle2',
+          colorClasses: 'bg-emerald-500/10 text-emerald-400',
+        },
+        {
+          id: 'fin-budget-used',
+          title: 'Budget Utilization',
+          value: `${expMetrics?.overallBudgetUsedPercent ?? 0}%`,
+          trendPercent: null,
+          trendLabel: `$${(expMetrics?.totalBudgetAllocated ?? 0).toLocaleString()} allocated`,
+          iconName: 'PieChart',
+          colorClasses: 'bg-sky-500/10 text-sky-400',
+        },
+        {
+          id: 'fin-reimbursed',
+          title: 'Total Reimbursed',
+          value: `$${(expMetrics?.totalReimbursed ?? 0).toLocaleString()}`,
+          trendPercent: null,
+          trendLabel: 'Disbursed to employees',
+          iconName: 'Banknote',
+          colorClasses: 'bg-indigo-500/10 text-indigo-400',
+        },
+      ];
+    }
+
+    if (role === 'inventory_manager' || (role as string) === 'warehouse_manager' || (role as string) === 'procurement_officer') {
+      const invKpis = invSummary?.kpis;
+      return [
+        {
+          id: 'inv-valuation',
+          title: 'Total Stock Valuation',
+          value: `$${(invKpis?.totalValuation ?? 0).toLocaleString()}`,
+          trendPercent: null,
+          trendLabel: `${(invKpis?.totalStockUnits ?? 0).toLocaleString()} units on hand`,
+          iconName: 'Boxes',
+          colorClasses: 'bg-emerald-500/10 text-emerald-400',
+        },
+        {
+          id: 'inv-active-skus',
+          title: 'Active SKUs Catalog',
+          value: invKpis?.totalActiveSkus ?? 0,
+          trendPercent: null,
+          trendLabel: 'Managed inventory items',
+          iconName: 'Package',
+          colorClasses: 'bg-orange-500/10 text-orange-400',
+        },
+        {
+          id: 'inv-turnover',
+          title: 'Turnover & DSI',
+          value: `${invKpis?.turnoverRatio ?? 0}x / ${invKpis?.daysSalesOfInventory ?? 0}d`,
+          trendPercent: null,
+          trendLabel: `Rating: ${invKpis?.efficiencyRating ?? 'Standard'}`,
+          iconName: 'Clock',
+          colorClasses: 'bg-sky-500/10 text-sky-400',
+        },
+        {
+          id: 'inv-otif',
+          title: 'Supplier OTIF Rate',
+          value: `${invKpis?.otifRate ?? 100}%`,
+          trendPercent: null,
+          trendLabel: 'On-time in-full delivery',
+          iconName: 'Truck',
+          colorClasses: 'bg-indigo-500/10 text-indigo-400',
+        },
+      ];
+    }
+
     // Default for Employee & Intern (Personal Work Dashboard)
     return [
       {
@@ -382,7 +536,7 @@ export const DashboardPage: React.FC = () => {
         colorClasses: 'bg-amber-500/10 text-amber-400',
       },
     ];
-  }, [dashboardData, user, crmSummary, hrSummary]);
+  }, [dashboardData, user, crmSummary, hrSummary, recSummary, expSummary, invSummary]);
 
   // Filter roster by search input
   const filteredRoster = (dashboardData?.todayRoster || []).filter((emp) => {
@@ -446,7 +600,15 @@ export const DashboardPage: React.FC = () => {
           <p className="text-sm text-slate-600 mt-1">
             {isManagementRole
               ? `Real-time operations, attendance, and team overview for ${organization.name}.`
-              : `Your personalized daily shift attendance, time tracking, and leave balances.`}
+              : user.role === 'recruiter'
+                ? `Active talent acquisition pipeline, scheduled interviews, and candidate offers for ${organization.name}.`
+                : user.role === 'sales'
+                  ? `Active deal pipelines, quotas, lead conversion velocity, and key customer accounts for ${organization.name}.`
+                  : user.role === 'finance'
+                    ? `Enterprise spend controls, pending reimbursement claims, and departmental budgets for ${organization.name}.`
+                    : user.role === 'inventory_manager'
+                      ? `Stock ledger, active SKU valuation, reorder thresholds, and warehouse logistics for ${organization.name}.`
+                      : `Your personalized daily shift attendance, time tracking, and leave balances.`}
           </p>
         </div>
 

@@ -22,6 +22,8 @@ export interface Organization {
   faviconUrl?: string;
   website?: string;
   brandColor?: string;
+  baseCurrency?: string;
+  currencySymbol?: string;
 }
 
 /** Human-readable labels for each focus area */

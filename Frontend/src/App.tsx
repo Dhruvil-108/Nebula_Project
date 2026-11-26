@@ -1,11 +1,14 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, QueryCache } from '@tanstack/react-query';
 import { LoaderCircle } from 'lucide-react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { isModuleEnabledForOrg, useModuleAccess } from './hooks/useModuleAccess';
+import type { Role } from './types/user';
+import type { PermissionModule } from './types/permissions';
 import { AppShell } from './components/shell/AppShell';
 
 // Pages
@@ -168,6 +171,36 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return isAllowed ? <>{children}</> : <Navigate to="/dashboard" replace />;
 };
 
+// ── Workspace Module Subscription & RBAC Route: checks org subscription + user role access ──
+const ModuleRoute: React.FC<{
+  module: PermissionModule;
+  allowedRoles?: Role[];
+  children?: React.ReactNode;
+}> = ({ module, allowedRoles, children }) => {
+  const { user, organization, isLoading } = useAuth();
+  const { checkAccess } = useModuleAccess();
+
+  if (isLoading) return null;
+
+  // 1. Workspace primaryFocus check
+  const isEnabled = isModuleEnabledForOrg(organization, module);
+  if (!isEnabled) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // 2. Allowed roles check (if explicitly supplied)
+  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // 3. Dynamic permissions / default RBAC check
+  if (user && user.role !== 'super_admin' && !checkAccess(module)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children ? <>{children}</> : <Outlet />;
+};
+
 // ── Placeholder pages for stub routes ──
 const PlaceholderPage: React.FC<{ title: string }> = ({ title }) => (
   <div className="flex items-center justify-center min-h-[60vh]">
@@ -261,65 +294,89 @@ export const App: React.FC = () => {
               }
             >
               <Route index element={<DashboardPage />} />
-              <Route path="crm" element={<CrmPage />} />
-              <Route path="crm/leads" element={<LeadsPage />} />
-              <Route path="crm/pipeline" element={<PipelinePage />} />
-              <Route path="crm/contacts" element={<ContactsPage />} />
-              <Route path="crm/companies" element={<CompaniesPage />} />
-              <Route path="crm/companies/:id/360" element={<Account360Page />} />
-              <Route path="crm/account-360/:id" element={<Account360Page />} />
-              <Route path="crm/deals" element={<DealsPage />} />
-              <Route path="crm/quotes" element={<QuotesPage />} />
-              <Route path="crm/orders" element={<QuotesPage />} />
-              <Route path="crm/invoices" element={<QuotesPage />} />
-              <Route path="crm/contracts" element={<QuotesPage />} />
-              <Route path="crm/targets" element={<QuotesPage />} />
-              <Route path="crm/workflows" element={<WorkflowsPage />} />
-              <Route path="crm/sequences" element={<SequencesPage />} />
-              <Route path="crm/tickets" element={<TicketsPage />} />
-              <Route path="crm/analytics" element={<CrmAnalyticsPage />} />
-              <Route path="crm/reports" element={<CrmAnalyticsPage />} />
-              <Route path="crm/settings" element={<CrmSettingsPage />} />
-              <Route path="hrms" element={<HrmsPage />} />
-              <Route path="hrms/employees" element={<EmployeesPage />} />
-              <Route path="hrms/attendance" element={<AttendancePage />} />
-              <Route path="hrms/leave" element={<LeavePage />} />
-              <Route path="hrms/departments" element={<DepartmentsPage />} />
-              <Route path="hrms/holidays" element={<HolidaysPage />} />
-              <Route path="hrms/documents" element={<DocumentsPage />} />
-              <Route path="hrms/org-chart" element={<OrgChartPage />} />
-              <Route path="hrms/payroll" element={<PayrollPage />} />
-              <Route path="hrms/performance" element={<PerformancePage />} />
-              <Route path="hrms/lifecycle" element={<LifecyclePage />} />
-              <Route path="hrms/talent-planning" element={<TalentPlanningPage />} />
-              <Route path="hrms/settings" element={<HrSettingsPage />} />
-              <Route path="recruitment" element={<RecruitmentDashboardPage />} />
-              <Route path="recruitment/jobs" element={<JobsPage />} />
-              <Route path="recruitment/requisitions" element={<RequisitionsPage />} />
-              <Route path="recruitment/pipeline" element={<RecruitmentPipelinePage />} />
-              <Route path="recruitment/candidates" element={<CandidatesPage />} />
-              <Route path="recruitment/interviews" element={<InterviewsPage />} />
-              <Route path="recruitment/offers" element={<OffersPage />} />
-              <Route path="recruitment/settings" element={<RecruitmentSettingsPage />} />
-              <Route path="recruitment/talent-pools" element={<TalentPoolsPage />} />
-              <Route path="recruitment/referrals" element={<ReferralsPage />} />
-              <Route path="recruitment/analytics" element={<RecruitmentAnalyticsPage />} />
-              <Route path="recruitment/compliance" element={<EeoCompliancePage />} />
-              <Route path="expenses" element={<ExpensesOverviewPage />} />
-              <Route path="expenses/my-claims" element={<MyExpensesPage />} />
-              <Route path="expenses/approvals" element={<ExpenseApprovalsPage />} />
-              <Route path="expenses/budgets" element={<ExpenseBudgetsPage />} />
-              <Route path="expenses/categories" element={<ExpenseCategoriesPage />} />
-              <Route path="inventory" element={<InventoryOverviewPage />} />
-              <Route path="inventory/items" element={<InventoryItemsPage />} />
-              <Route path="inventory/warehouses" element={<InventoryWarehousesPage />} />
-              <Route path="inventory/movements" element={<InventoryMovementsPage />} />
-              <Route path="inventory/suppliers" element={<InventorySuppliersPage />} />
-              <Route path="inventory/procurement" element={<InventoryProcurementPage />} />
-              <Route path="inventory/assets" element={<InventoryAssetsIntegrationsPage />} />
-              <Route path="inventory/ai" element={<InventoryAiCopilotPage />} />
-              <Route path="inventory/analytics" element={<InventoryAnalyticsPage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
+
+              {/* ── CRM Module Routes ── */}
+              <Route element={<ModuleRoute module="crm" />}>
+                <Route path="crm" element={<CrmPage />} />
+                <Route path="crm/leads" element={<LeadsPage />} />
+                <Route path="crm/pipeline" element={<PipelinePage />} />
+                <Route path="crm/contacts" element={<ContactsPage />} />
+                <Route path="crm/companies" element={<CompaniesPage />} />
+                <Route path="crm/companies/:id/360" element={<Account360Page />} />
+                <Route path="crm/account-360/:id" element={<Account360Page />} />
+                <Route path="crm/deals" element={<DealsPage />} />
+                <Route path="crm/quotes" element={<QuotesPage />} />
+                <Route path="crm/orders" element={<QuotesPage />} />
+                <Route path="crm/invoices" element={<QuotesPage />} />
+                <Route path="crm/contracts" element={<QuotesPage />} />
+                <Route path="crm/targets" element={<QuotesPage />} />
+                <Route path="crm/workflows" element={<WorkflowsPage />} />
+                <Route path="crm/sequences" element={<SequencesPage />} />
+                <Route path="crm/tickets" element={<TicketsPage />} />
+                <Route path="crm/analytics" element={<CrmAnalyticsPage />} />
+                <Route path="crm/reports" element={<CrmAnalyticsPage />} />
+                <Route path="crm/settings" element={<CrmSettingsPage />} />
+              </Route>
+
+              {/* ── HRMS Module Routes ── */}
+              <Route element={<ModuleRoute module="hrms" />}>
+                <Route path="hrms" element={<HrmsPage />} />
+                <Route path="hrms/employees" element={<EmployeesPage />} />
+                <Route path="hrms/attendance" element={<AttendancePage />} />
+                <Route path="hrms/leave" element={<LeavePage />} />
+                <Route path="hrms/departments" element={<DepartmentsPage />} />
+                <Route path="hrms/holidays" element={<HolidaysPage />} />
+                <Route path="hrms/documents" element={<DocumentsPage />} />
+                <Route path="hrms/org-chart" element={<OrgChartPage />} />
+                <Route path="hrms/payroll" element={<PayrollPage />} />
+                <Route path="hrms/performance" element={<PerformancePage />} />
+                <Route path="hrms/lifecycle" element={<LifecyclePage />} />
+                <Route path="hrms/talent-planning" element={<TalentPlanningPage />} />
+                <Route path="hrms/settings" element={<HrSettingsPage />} />
+              </Route>
+
+              {/* ── Recruitment Module Routes ── */}
+              <Route element={<ModuleRoute module="recruitment" />}>
+                <Route path="recruitment" element={<RecruitmentDashboardPage />} />
+                <Route path="recruitment/jobs" element={<JobsPage />} />
+                <Route path="recruitment/requisitions" element={<RequisitionsPage />} />
+                <Route path="recruitment/pipeline" element={<RecruitmentPipelinePage />} />
+                <Route path="recruitment/candidates" element={<CandidatesPage />} />
+                <Route path="recruitment/interviews" element={<InterviewsPage />} />
+                <Route path="recruitment/offers" element={<OffersPage />} />
+                <Route path="recruitment/settings" element={<RecruitmentSettingsPage />} />
+                <Route path="recruitment/talent-pools" element={<TalentPoolsPage />} />
+                <Route path="recruitment/referrals" element={<ReferralsPage />} />
+                <Route path="recruitment/analytics" element={<RecruitmentAnalyticsPage />} />
+                <Route path="recruitment/compliance" element={<EeoCompliancePage />} />
+              </Route>
+
+              {/* ── Expenses Module Routes ── */}
+              <Route element={<ModuleRoute module="expenses" />}>
+                <Route path="expenses" element={<ExpensesOverviewPage />} />
+                <Route path="expenses/my-claims" element={<MyExpensesPage />} />
+                <Route path="expenses/approvals" element={<ExpenseApprovalsPage />} />
+                <Route path="expenses/budgets" element={<ExpenseBudgetsPage />} />
+                <Route path="expenses/categories" element={<ExpenseCategoriesPage />} />
+              </Route>
+
+              {/* ── Inventory Module Routes ── */}
+              <Route element={<ModuleRoute module="inventory" />}>
+                <Route path="inventory" element={<InventoryOverviewPage />} />
+                <Route path="inventory/items" element={<InventoryItemsPage />} />
+                <Route path="inventory/warehouses" element={<InventoryWarehousesPage />} />
+                <Route path="inventory/movements" element={<InventoryMovementsPage />} />
+                <Route path="inventory/suppliers" element={<InventorySuppliersPage />} />
+                <Route path="inventory/procurement" element={<InventoryProcurementPage />} />
+                <Route path="inventory/assets" element={<InventoryAssetsIntegrationsPage />} />
+                <Route path="inventory/ai" element={<InventoryAiCopilotPage />} />
+                <Route path="inventory/analytics" element={<InventoryAnalyticsPage />} />
+              </Route>
+
+              {/* ── Analytics Module Routes ── */}
+              <Route element={<ModuleRoute module="analytics" />}>
+                <Route path="analytics" element={<AnalyticsPage />} />
+              </Route>
               <Route path="settings" element={<PlaceholderPage title="Settings" />} />
               <Route path="org" element={<PlaceholderPage title="Organization" />} />
               <Route

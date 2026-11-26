@@ -39,6 +39,8 @@ import {
   useBudgetForecasts,
 } from '../../hooks/useExpenses';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatMoney, getCurrencySymbol } from '../../lib/currency';
 import { ExpenseStatusPill } from '../../components/expenses/ExpenseStatusPill';
 import { CreateClaimModal } from '../../components/expenses/CreateClaimModal';
 import { ExpenseClaimDrawer } from '../../components/expenses/ExpenseClaimDrawer';
@@ -48,6 +50,7 @@ import { AuditPackModal } from '../../components/expenses/AuditPackModal';
 import { exportExpensesCsv } from '../../lib/expenseApi';
 
 export const ExpensesOverviewPage: React.FC = () => {
+  const { organization } = useAuth();
   const { can } = useModuleAccess('expenses');
   const canCreate = can('create');
 
@@ -177,7 +180,7 @@ export const ExpensesOverviewPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${isLoading ? '...' : metrics.totalClaimed.toLocaleString()}
+            {isLoading ? '...' : formatMoney(metrics.totalClaimed, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <Link
             to="/dashboard/expenses/my-claims"
@@ -196,7 +199,7 @@ export const ExpensesOverviewPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${isLoading ? '...' : metrics.totalPending.toLocaleString()}
+            {isLoading ? '...' : formatMoney(metrics.totalPending, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <Link
             to="/dashboard/expenses/approvals"
@@ -215,7 +218,7 @@ export const ExpensesOverviewPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${isLoading ? '...' : metrics.totalApproved.toLocaleString()}
+            {isLoading ? '...' : formatMoney(metrics.totalApproved, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-slate-400 block pt-1">Ready for disbursement</span>
         </div>
@@ -229,7 +232,7 @@ export const ExpensesOverviewPage: React.FC = () => {
             </div>
           </div>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${isLoading ? '...' : metrics.totalReimbursed.toLocaleString()}
+            {isLoading ? '...' : formatMoney(metrics.totalReimbursed, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-teal-600 block pt-1 font-medium">Fully paid out</span>
         </div>
@@ -278,10 +281,10 @@ export const ExpensesOverviewPage: React.FC = () => {
                 <YAxis
                   tick={{ fontSize: 11, fill: '#64748b' }}
                   axisLine={false}
-                  tickFormatter={(val) => `$${val}`}
+                  tickFormatter={(val) => formatMoney(val, organization?.baseCurrency, { decimals: 0 })}
                 />
                 <Tooltip
-                  formatter={(val: any) => [`$${val.toLocaleString()}`, '']}
+                  formatter={(val: any) => [formatMoney(val, organization?.baseCurrency, { decimals: 0 }), '']}
                   contentStyle={{
                     borderRadius: '12px',
                     borderColor: '#ECE0D6',
@@ -331,7 +334,7 @@ export const ExpensesOverviewPage: React.FC = () => {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(val: any) => [`$${val.toLocaleString()}`, 'Amount']}
+                  formatter={(val: any) => [formatMoney(val, organization?.baseCurrency, { decimals: 0 }), 'Amount']}
                   contentStyle={{
                     borderRadius: '12px',
                     borderColor: '#ECE0D6',
@@ -352,7 +355,7 @@ export const ExpensesOverviewPage: React.FC = () => {
                   />
                   <span className="font-medium text-slate-700">{cat.name}</span>
                 </div>
-                <span className="font-bold text-slate-900">${cat.amount.toFixed(2)}</span>
+                <span className="font-bold text-slate-900">{formatMoney(cat.amount, organization?.baseCurrency)}</span>
               </div>
             ))}
           </div>
@@ -446,7 +449,7 @@ export const ExpensesOverviewPage: React.FC = () => {
                     <td className="py-2.5 px-3 text-slate-700">{claim.employeeId?.fullName}</td>
                     <td className="py-2.5 px-3 text-slate-500">{claim.departmentId?.name}</td>
                     <td className="py-2.5 px-3 text-right font-bold text-slate-900 font-mono">
-                      ${claim.totalAmount.toFixed(2)}
+                      {formatMoney(claim.totalAmount, claim.currency || organization?.baseCurrency)}
                     </td>
                     <td className="py-2.5 px-3">
                       <ExpenseStatusPill status={claim.status} size="sm" />

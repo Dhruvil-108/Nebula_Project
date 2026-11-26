@@ -1,5 +1,5 @@
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # ==============================================================================
@@ -126,6 +126,32 @@ class AskCrmFilters(BaseModel):
     search: str | None = None
     isStalled: bool | None = None
 
+    @field_validator("stage", "status", mode="before")
+    @classmethod
+    def validate_list_fields(cls, v):
+        if v is None or v == "":
+            return None
+        if isinstance(v, str):
+            return [v]
+        if isinstance(v, (list, tuple, set)):
+            return [str(x) for x in v if x is not None]
+        return v
+
+    @field_validator("minAmount", "maxAmount", mode="before")
+    @classmethod
+    def validate_amounts(cls, v):
+        if v is None or v == "":
+            return None
+        if isinstance(v, (int, float)):
+            return float(v)
+        if isinstance(v, str):
+            cleaned = v.replace("$", "").replace(",", "").strip()
+            try:
+                return float(cleaned)
+            except ValueError:
+                return None
+        return v
+
 
 class AskCrmPayload(BaseModel):
     prompt: str = Field(..., min_length=2)
@@ -138,6 +164,23 @@ class AskCrmOutput(BaseModel):
     filters: AskCrmFilters = Field(default_factory=AskCrmFilters)
     sort: dict[str, int] = Field(default_factory=lambda: {"createdAt": -1})
     limit: int = 20
+
+    @field_validator("sort", mode="before")
+    @classmethod
+    def validate_sort(cls, v):
+        if not v or not isinstance(v, dict):
+            return {"createdAt": -1}
+        return v
+
+    @field_validator("limit", mode="before")
+    @classmethod
+    def validate_limit(cls, v):
+        if v is None:
+            return 20
+        try:
+            return int(v)
+        except (ValueError, TypeError):
+            return 20
 
 
 # ==============================================================================

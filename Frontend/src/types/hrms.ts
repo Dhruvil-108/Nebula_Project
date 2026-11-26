@@ -62,16 +62,21 @@ export interface HrmsUserSummary {
 // ── 360 Dossier sub-schemas ──
 export interface PersonalInfo {
   dob?: string | null;
-  gender?: 'male' | 'female' | 'non_binary' | 'other' | 'prefer_not_to_say';
-  maritalStatus?: 'single' | 'married' | 'divorced' | 'widowed';
-  bloodGroup?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+  dateOfBirth?: string | null;
+  gender?: 'male' | 'female' | 'non_binary' | 'other' | 'prefer_not_to_say' | string;
+  maritalStatus?: 'single' | 'married' | 'divorced' | 'widowed' | string;
+  bloodGroup?: 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-' | string;
   currentAddress?: string;
   permanentAddress?: string;
+  nationality?: string;
+  address?: string;
 }
 
 export interface StatutoryIds {
   pan?: string;
+  taxId?: string;
   aadhaar?: string;
+  nationalId?: string;
   uan?: string;
   passportNumber?: string;
   passportExpiry?: string | null;

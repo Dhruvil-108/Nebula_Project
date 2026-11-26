@@ -144,15 +144,20 @@ async function runPhase0Tests() {
 
     // ── TEST 6: Tenant Recruitment Settings & Feature Flags ──
     console.log('\nTest 6: Tenant Recruitment Settings & Isolation...');
-    const settings = await RecruitmentSettings.create({
-      organizationId: tenantA,
-      aiEnabled: true,
-      retentionDays: 180,
-    });
+    const settings = await RecruitmentSettings.findOneAndUpdate(
+      { organizationId: tenantA },
+      { aiEnabled: true, retentionDays: 180 },
+      { upsert: true, new: true }
+    );
     assert(settings.retentionDays === 180, 'Tenant A settings created with 180 days retention.');
 
     const tenantBSettings = await RecruitmentSettings.findOne({ organizationId: tenantB });
     assert(tenantBSettings === null, 'Tenant B has no records from Tenant A (Tenant Isolation confirmed).');
+
+    // Teardown test artifacts
+    await RecruitmentSettings.deleteMany({ organizationId: { $in: [tenantA, tenantB] } });
+    await AiRun.deleteMany({ organizationId: { $in: [tenantA, tenantB] } });
+    await Counter.deleteMany({ organizationId: { $in: [tenantA, tenantB] } });
 
     console.log('\n══════════════════════════════════════════════════════════════');
     console.log(`   PHASE 0 RESULTS: ${passed} PASSED, ${failed} FAILED                 `);
@@ -166,11 +171,14 @@ async function runPhase0Tests() {
 }
 
 if (require.main === module) {
-  require('dotenv').config();
+  const path = require('path');
+  require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+  require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
   const connectDB = require('../config/db');
   connectDB().then(async () => {
     const { failed } = await runPhase0Tests();
-    process.exit(failed > 0 ? 1 : 0);
+    await mongoose.disconnect();
+    if (failed > 0) process.exit(1);
   }).catch((err) => {
     console.error('Database connection failed for test harness:', err);
     process.exit(1);

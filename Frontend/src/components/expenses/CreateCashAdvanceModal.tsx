@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { FloatingDropdown, type DropdownOption } from '../ui/FloatingDropdown';
 import { useCreateCashAdvance } from '../../hooks/useExpenses';
+import { useAuth } from '../../contexts/AuthContext';
 import type { DepartmentBudget } from '../../types/expenses';
 
 interface CreateCashAdvanceModalProps {
@@ -24,8 +25,9 @@ export const CreateCashAdvanceModal: React.FC<CreateCashAdvanceModalProps> = ({
   onClose,
   departments,
 }) => {
+  const { organization } = useAuth();
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(organization?.baseCurrency || 'USD');
   const [purpose, setPurpose] = useState('');
   const [requiredByDate, setRequiredByDate] = useState('');
   const [departmentId, setDepartmentId] = useState(departments[0]?._id || '');

@@ -51,6 +51,7 @@ import {
   useProducts,
 } from '../../hooks/useCrm';
 import { useModuleAccess } from '../../hooks/useModuleAccess';
+import { useAuth } from '../../contexts/AuthContext';
 import { StagePill } from '../../components/crm/StagePill';
 import { Drawer } from '../../components/crm/Drawer';
 import { InfoTile } from '../../components/crm/InfoTile';
@@ -84,6 +85,7 @@ interface LineItemFormState {
 type RevenueHubTab = 'quotes' | 'inbox' | 'orders' | 'invoices' | 'contracts' | 'targets';
 
 export const QuotesPage: React.FC = () => {
+  const { organization } = useAuth();
   const { can } = useModuleAccess('crm');
   const canCreate = can('create');
   const canEdit = can('edit');
@@ -147,7 +149,7 @@ export const QuotesPage: React.FC = () => {
     contactId: '',
     issueDate: new Date().toISOString().split('T')[0],
     expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    currency: 'USD',
+    currency: organization?.baseCurrency || 'USD',
     terms: 'Net 30 days. Valid for 30 days from date of issue.',
     notes: '',
     discountJustification: '',

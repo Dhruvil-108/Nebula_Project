@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -9,7 +9,6 @@ import {
   Receipt,
   Package,
   BarChart3,
-  Settings,
   Building2,
   ShieldCheck,
   ChevronLeft,
@@ -73,32 +72,149 @@ const pathToModuleMap: Record<string, PermissionModule> = {
   '/dashboard/analytics': 'analytics',
 };
 
+const subPathToChildModuleMap: Record<string, PermissionModule> = {
+  // CRM
+  '/dashboard/crm/leads': 'crm:leads',
+  '/dashboard/crm/pipeline': 'crm:pipeline',
+  '/dashboard/crm/contacts': 'crm:contacts',
+  '/dashboard/crm/companies': 'crm:companies',
+  '/dashboard/crm/deals': 'crm:deals',
+  '/dashboard/crm/quotes': 'crm:quotes',
+  '/dashboard/crm/workflows': 'crm:workflows',
+  '/dashboard/crm/sequences': 'crm:sequences',
+  '/dashboard/crm/tickets': 'crm:tickets',
+  '/dashboard/crm/analytics': 'crm:analytics',
+  '/dashboard/crm/settings': 'crm:settings',
+
+  // HRMS
+  '/dashboard/hrms/employees': 'hrms:employees',
+  '/dashboard/hrms/org-chart': 'hrms:org_chart',
+  '/dashboard/hrms/attendance': 'hrms:attendance',
+  '/dashboard/hrms/leave': 'hrms:leave',
+  '/dashboard/hrms/payroll': 'hrms:payroll',
+  '/dashboard/hrms/performance': 'hrms:performance',
+  '/dashboard/hrms/lifecycle': 'hrms:lifecycle',
+  '/dashboard/hrms/talent-planning': 'hrms:talent_planning',
+  '/dashboard/hrms/departments': 'hrms:departments',
+  '/dashboard/hrms/holidays': 'hrms:holidays',
+  '/dashboard/hrms/documents': 'hrms:documents',
+  '/dashboard/hrms/settings': 'hrms:settings',
+
+  // Recruitment
+  '/dashboard/recruitment/requisitions': 'recruitment:requisitions',
+  '/dashboard/recruitment/jobs': 'recruitment:jobs',
+  '/dashboard/recruitment/pipeline': 'recruitment:pipeline',
+  '/dashboard/recruitment/candidates': 'recruitment:candidates',
+  '/dashboard/recruitment/talent-pools': 'recruitment:talent_pools',
+  '/dashboard/recruitment/referrals': 'recruitment:referrals',
+  '/dashboard/recruitment/interviews': 'recruitment:interviews',
+  '/dashboard/recruitment/offers': 'recruitment:offers',
+  '/dashboard/recruitment/analytics': 'recruitment:analytics',
+  '/dashboard/recruitment/compliance': 'recruitment:compliance',
+  '/dashboard/recruitment/settings': 'recruitment:settings',
+
+  // Expenses
+  '/dashboard/expenses/my-claims': 'expenses:my_claims',
+  '/dashboard/expenses/approvals': 'expenses:approvals',
+  '/dashboard/expenses/budgets': 'expenses:budgets',
+  '/dashboard/expenses/categories': 'expenses:categories',
+
+  // Inventory
+  '/dashboard/inventory/items': 'inventory:items',
+  '/dashboard/inventory/warehouses': 'inventory:warehouses',
+  '/dashboard/inventory/movements': 'inventory:movements',
+  '/dashboard/inventory/procurement': 'inventory:procurement',
+  '/dashboard/inventory/assets': 'inventory:assets',
+  '/dashboard/inventory/ai': 'inventory:ai',
+  '/dashboard/inventory/analytics': 'inventory:analytics',
+  '/dashboard/inventory/suppliers': 'inventory:suppliers',
+};
+
 const getNavConfig = (
   role: Role,
-  _primaryFocus: FocusArea[]
+  primaryFocus: FocusArea[] = []
 ): { primary: NavItem[]; secondary: NavItem[] } => {
   const isEmployee = role === 'employee' || role === 'intern';
+  const isAllEnabled = !primaryFocus || primaryFocus.length === 0 || primaryFocus.includes('all');
 
-  const allModules: NavItem[] = [
-    { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Dashboard' },
-    { to: '/dashboard/crm', icon: <Users className="w-5 h-5" />, label: 'CRM' },
-    { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
-    { to: '/dashboard/recruitment', icon: <Briefcase className="w-5 h-5" />, label: 'Recruitment' },
-    { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
-    { to: '/dashboard/inventory', icon: <Package className="w-5 h-5" />, label: 'Inventory' },
-    { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
-  ];
+  const filterByFocus = (items: NavItem[]): NavItem[] => {
+    if (isAllEnabled) return items;
+    return items.filter((item) => {
+      if (item.to === '/dashboard') return true;
+      const mod = pathToModuleMap[item.to];
+      return mod ? primaryFocus.includes(mod as FocusArea) : true;
+    });
+  };
 
-  if (isEmployee) {
-    return {
-      primary: [
-        { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'My Dashboard' },
-        { to: '/dashboard/crm', icon: <Users className="w-5 h-5" />, label: 'CRM' },
-        { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'Attendance & Leave' },
-        { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'My Expenses' },
-      ],
-      secondary: [],
-    };
+  // Role-targeted base module list
+  let visibleModules: NavItem[] = [];
+
+  if (role === 'super_admin' || role === 'admin') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Dashboard' },
+      { to: '/dashboard/crm', icon: <Users className="w-5 h-5" />, label: 'CRM' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/recruitment', icon: <Briefcase className="w-5 h-5" />, label: 'Recruitment' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/inventory', icon: <Package className="w-5 h-5" />, label: 'Inventory' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else if (role === 'manager') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Manager Dashboard' },
+      { to: '/dashboard/crm', icon: <Users className="w-5 h-5" />, label: 'CRM' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/recruitment', icon: <Briefcase className="w-5 h-5" />, label: 'Recruitment' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/inventory', icon: <Package className="w-5 h-5" />, label: 'Inventory' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else if (role === 'hr') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'HR Dashboard' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/recruitment', icon: <Briefcase className="w-5 h-5" />, label: 'Recruitment' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else if (role === 'recruiter') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Recruiter Dashboard' },
+      { to: '/dashboard/recruitment', icon: <Briefcase className="w-5 h-5" />, label: 'Recruitment' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+    ];
+  } else if (role === 'sales') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Sales Dashboard' },
+      { to: '/dashboard/crm', icon: <Users className="w-5 h-5" />, label: 'CRM' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else if (role === 'finance') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Finance Dashboard' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/inventory', icon: <Package className="w-5 h-5" />, label: 'Inventory' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else if (role === 'inventory_manager' || (role as string) === 'warehouse_manager' || (role as string) === 'procurement_officer') {
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'Inventory Dashboard' },
+      { to: '/dashboard/inventory', icon: <Package className="w-5 h-5" />, label: 'Inventory' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+      { to: '/dashboard/analytics', icon: <BarChart3 className="w-5 h-5" />, label: 'Analytics' },
+    ];
+  } else {
+    // Default: Employee / Intern
+    visibleModules = [
+      { to: '/dashboard', icon: <LayoutDashboard className="w-5 h-5" />, label: 'My Dashboard' },
+      { to: '/dashboard/hrms', icon: <UserRound className="w-5 h-5" />, label: 'HRMS' },
+      { to: '/dashboard/expenses', icon: <Receipt className="w-5 h-5" />, label: 'Expenses' },
+    ];
   }
 
   const emphasized: Partial<Record<Role, string>> = {
@@ -111,7 +227,7 @@ const getNavConfig = (
   };
 
   const emphasizedPath = emphasized[role];
-  const primary = allModules.map((item) => ({
+  const primary = filterByFocus(visibleModules).map((item) => ({
     ...item,
     emphasized: item.to === emphasizedPath,
   }));
@@ -121,23 +237,18 @@ const getNavConfig = (
       ? [
         { to: '/dashboard/admin-panel', icon: <Gauge className="w-5 h-5" />, label: 'Admin Panel' },
         { to: '/dashboard/accounts', icon: <UserPlus className="w-5 h-5" />, label: 'Create Account' },
-        { to: '/dashboard/org', icon: <Building2 className="w-5 h-5" />, label: 'Organization' },
         { to: '/dashboard/permissions', icon: <ShieldCheck className="w-5 h-5" />, label: 'Permissions' },
-        { to: '/dashboard/settings', icon: <Settings className="w-5 h-5" />, label: 'Settings' },
       ]
       : role === 'admin'
         ? [
           { to: '/dashboard/admin-panel', icon: <Gauge className="w-5 h-5" />, label: 'Admin Panel' },
           { to: '/dashboard/accounts', icon: <UserPlus className="w-5 h-5" />, label: 'Create Account' },
-          { to: '/dashboard/org', icon: <Building2 className="w-5 h-5" />, label: 'Organization' },
-          { to: '/dashboard/settings', icon: <Settings className="w-5 h-5" />, label: 'Settings' },
         ]
         : role === 'hr'
           ? [
             { to: '/dashboard/accounts', icon: <UserPlus className="w-5 h-5" />, label: 'Create Account' },
-            { to: '/dashboard/settings', icon: <Settings className="w-5 h-5" />, label: 'Settings' },
           ]
-          : [{ to: '/dashboard/settings', icon: <Settings className="w-5 h-5" />, label: 'Settings' }];
+          : [];
 
   return { primary, secondary };
 };
@@ -147,6 +258,7 @@ interface SidebarProps {
   onToggle: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
+  onOpenQuickJump?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -154,13 +266,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggle,
   mobileOpen,
   onMobileClose,
+  onOpenQuickJump,
 }) => {
   const { user, organization } = useAuth();
   const { checkAccess } = useModuleAccess();
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [organization?.logoUrl]);
   const navConfig = getNavConfig(
     user?.role ?? 'employee',
     organization?.primaryFocus ?? []
   );
+
+  const filterSubItems = (items: Array<{ to: string; icon: React.ReactNode; label: string }>) => {
+    if (user?.role === 'super_admin' || user?.role === 'admin') return items;
+    return items.filter((sub) => {
+      const childMod = subPathToChildModuleMap[sub.to];
+      if (!childMod) return true;
+      return checkAccess(childMod);
+    });
+  };
 
   const sidebarContent = (
     <div
@@ -201,28 +328,72 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
+      {/* ── Collapsed Workspace Icon ── */}
+      {collapsed && organization && (
+        <div className="px-2 pt-2 pb-1 flex justify-center">
+          <div
+            className="group relative flex items-center justify-center cursor-pointer"
+            title={`${organization.name} • ${organization.industry || 'Active Workspace'}`}
+          >
+            {organization.logoUrl && !logoError ? (
+              <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center p-1 overflow-hidden hover:border-slate-300 transition-colors">
+                <img
+                  src={organization.logoUrl}
+                  alt={organization.name}
+                  className="w-full h-full object-contain"
+                  onError={() => setLogoError(true)}
+                />
+              </div>
+            ) : (
+              <div
+                className="w-8 h-8 rounded-lg text-white font-bold flex items-center justify-center text-xs shadow-xs"
+                style={{
+                  backgroundColor: organization.brandColor || undefined,
+                  background: !organization.brandColor
+                    ? 'linear-gradient(135deg, #f97316 0%, #d97706 100%)'
+                    : undefined,
+                }}
+              >
+                {organization.name.charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* ── Workspace Card ── */}
       {!collapsed && organization && (
         <div className="px-3 pt-3 pb-1">
           <div className="group flex items-center justify-between p-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 text-white font-bold flex items-center justify-center text-xs shadow-xs flex-shrink-0">
-                {organization.logoUrl ? (
+              {organization.logoUrl && !logoError ? (
+                <div className="w-9 h-9 rounded-lg bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center p-1 flex-shrink-0 overflow-hidden group-hover:border-slate-300 transition-colors">
                   <img
                     src={organization.logoUrl}
                     alt={organization.name}
-                    className="w-full h-full object-contain p-0.5 rounded-lg"
+                    className="w-full h-full object-contain rounded-sm"
+                    onError={() => setLogoError(true)}
                   />
-                ) : (
-                  organization.name.charAt(0).toUpperCase()
-                )}
-              </div>
+                </div>
+              ) : (
+                <div
+                  className="w-9 h-9 rounded-lg text-white font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0"
+                  style={{
+                    backgroundColor: organization.brandColor || undefined,
+                    background: !organization.brandColor
+                      ? 'linear-gradient(135deg, #f97316 0%, #d97706 100%)'
+                      : undefined,
+                  }}
+                >
+                  {organization.name.charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-slate-800 truncate leading-tight group-hover:text-slate-900">
                   {organization.name}
                 </p>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
                   <span className="text-[10px] font-medium text-slate-400 truncate">
                     {organization.industry || 'Active Workspace'}
                   </span>
@@ -235,14 +406,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* ── Quick Search Trigger ── */}
-      {!collapsed && (
+      {!collapsed ? (
         <div className="px-3 pt-1.5 pb-1">
           <button
-            onClick={() => {
-              const searchInput = document.querySelector('input[type="search"], input[placeholder*="Search"]') as HTMLInputElement;
-              searchInput?.focus();
-            }}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-slate-400 hover:text-slate-600 hover:border-slate-300 text-xs shadow-2xs transition-all"
+            type="button"
+            onClick={onOpenQuickJump}
+            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 text-slate-400 hover:text-slate-600 hover:border-slate-300 text-xs shadow-2xs transition-all cursor-pointer"
+            title="Open Quick Jump (Ctrl + K)"
           >
             <div className="flex items-center gap-2">
               <Search className="w-3.5 h-3.5 text-slate-400" />
@@ -251,6 +421,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-medium bg-slate-50 border border-slate-200/80 rounded text-slate-400">
               Ctrl K
             </kbd>
+          </button>
+        </div>
+      ) : (
+        <div className="px-2 pt-1 pb-1 flex justify-center">
+          <button
+            type="button"
+            onClick={onOpenQuickJump}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            title="Quick jump (Ctrl + K)"
+          >
+            <Search className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -274,7 +455,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon={item.icon}
                 label={item.label}
                 collapsed={collapsed}
-                subItems={[
+                subItems={filterSubItems([
                   { to: '/dashboard/crm/leads', icon: <LeadIcon className="w-3.5 h-3.5" />, label: 'Leads' },
                   { to: '/dashboard/crm/pipeline', icon: <Kanban className="w-3.5 h-3.5" />, label: 'Pipeline' },
                   { to: '/dashboard/crm/contacts', icon: <BookUser className="w-3.5 h-3.5" />, label: 'Contacts' },
@@ -286,12 +467,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   { to: '/dashboard/crm/tickets', icon: <LifeBuoy className="w-3.5 h-3.5" />, label: 'Support Tickets' },
                   { to: '/dashboard/crm/analytics', icon: <BarChart3 className="w-3.5 h-3.5" />, label: 'Analytics & Forecast' },
                   { to: '/dashboard/crm/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
-                ]}
+                ])}
               />
             );
           }
 
           if (item.to === '/dashboard/hrms') {
+            const isEmployeeRole = user?.role === 'employee' || user?.role === 'intern';
+            const isRecruiterRole = user?.role === 'recruiter';
+            const isSalesRole = user?.role === 'sales';
+
+            // Filter subItems based on role
+            let hrmsSubItems = [
+              { to: '/dashboard/hrms', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
+              { to: '/dashboard/hrms/employees', icon: <Users className="w-3.5 h-3.5" />, label: 'Employees' },
+              { to: '/dashboard/hrms/org-chart', icon: <Network className="w-3.5 h-3.5" />, label: 'Org Chart' },
+              { to: '/dashboard/hrms/attendance', icon: <Clock className="w-3.5 h-3.5" />, label: 'Attendance' },
+              { to: '/dashboard/hrms/leave', icon: <CalendarOff className="w-3.5 h-3.5" />, label: 'Leave' },
+              { to: '/dashboard/hrms/payroll', icon: <Banknote className="w-3.5 h-3.5" />, label: 'Payroll' },
+              { to: '/dashboard/hrms/performance', icon: <Award className="w-3.5 h-3.5" />, label: 'Performance' },
+              { to: '/dashboard/hrms/lifecycle', icon: <UserCheck className="w-3.5 h-3.5" />, label: 'Lifecycle & Desk' },
+              { to: '/dashboard/hrms/talent-planning', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Talent & Planning' },
+              { to: '/dashboard/hrms/departments', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Departments' },
+              { to: '/dashboard/hrms/holidays', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Holidays' },
+              { to: '/dashboard/hrms/documents', icon: <FileText className="w-3.5 h-3.5" />, label: 'Documents' },
+              { to: '/dashboard/hrms/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
+            ];
+
+            if (isEmployeeRole || isRecruiterRole || isSalesRole) {
+              hrmsSubItems = [
+                { to: '/dashboard/hrms/attendance', icon: <Clock className="w-3.5 h-3.5" />, label: 'My Attendance' },
+                { to: '/dashboard/hrms/leave', icon: <CalendarOff className="w-3.5 h-3.5" />, label: 'My Leaves' },
+                { to: '/dashboard/hrms/holidays', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Holidays' },
+                { to: '/dashboard/hrms/documents', icon: <FileText className="w-3.5 h-3.5" />, label: 'My Documents' },
+              ];
+            } else if (user?.role === 'finance') {
+              hrmsSubItems = [
+                { to: '/dashboard/hrms', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
+                { to: '/dashboard/hrms/payroll', icon: <Banknote className="w-3.5 h-3.5" />, label: 'Payroll & Disbursal' },
+                { to: '/dashboard/hrms/employees', icon: <Users className="w-3.5 h-3.5" />, label: 'Staff Directory' },
+                { to: '/dashboard/hrms/leave', icon: <CalendarOff className="w-3.5 h-3.5" />, label: 'Leave' },
+                { to: '/dashboard/hrms/attendance', icon: <Clock className="w-3.5 h-3.5" />, label: 'Attendance' },
+              ];
+            }
+
             return (
               <SidebarNavGroup
                 key={item.to}
@@ -299,26 +518,38 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon={item.icon}
                 label={item.label}
                 collapsed={collapsed}
-                subItems={[
-                  { to: '/dashboard/hrms', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
-                  { to: '/dashboard/hrms/employees', icon: <Users className="w-3.5 h-3.5" />, label: 'Employees' },
-                  { to: '/dashboard/hrms/org-chart', icon: <Network className="w-3.5 h-3.5" />, label: 'Org Chart' },
-                  { to: '/dashboard/hrms/attendance', icon: <Clock className="w-3.5 h-3.5" />, label: 'Attendance' },
-                  { to: '/dashboard/hrms/leave', icon: <CalendarOff className="w-3.5 h-3.5" />, label: 'Leave' },
-                  { to: '/dashboard/hrms/payroll', icon: <Banknote className="w-3.5 h-3.5" />, label: 'Payroll' },
-                  { to: '/dashboard/hrms/performance', icon: <Award className="w-3.5 h-3.5" />, label: 'Performance' },
-                  { to: '/dashboard/hrms/lifecycle', icon: <UserCheck className="w-3.5 h-3.5" />, label: 'Lifecycle & Desk' },
-                  { to: '/dashboard/hrms/talent-planning', icon: <GraduationCap className="w-3.5 h-3.5" />, label: 'Talent & Planning' },
-                  { to: '/dashboard/hrms/departments', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Departments' },
-                  { to: '/dashboard/hrms/holidays', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Holidays' },
-                  { to: '/dashboard/hrms/documents', icon: <FileText className="w-3.5 h-3.5" />, label: 'Documents' },
-                  { to: '/dashboard/hrms/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
-                ]}
+                subItems={filterSubItems(hrmsSubItems)}
               />
             );
           }
 
           if (item.to === '/dashboard/recruitment') {
+            const isManagerRole = user?.role === 'manager';
+            let recSubItems = [
+              { to: '/dashboard/recruitment', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
+              { to: '/dashboard/recruitment/requisitions', icon: <FileCheck className="w-3.5 h-3.5" />, label: 'Requisitions' },
+              { to: '/dashboard/recruitment/jobs', icon: <Briefcase className="w-3.5 h-3.5" />, label: 'Job Openings' },
+              { to: '/dashboard/recruitment/pipeline', icon: <Kanban className="w-3.5 h-3.5" />, label: 'ATS Pipeline' },
+              { to: '/dashboard/recruitment/candidates', icon: <Users className="w-3.5 h-3.5" />, label: 'Candidates' },
+              { to: '/dashboard/recruitment/talent-pools', icon: <Database className="w-3.5 h-3.5" />, label: 'Talent Pools' },
+              { to: '/dashboard/recruitment/referrals', icon: <UserPlus className="w-3.5 h-3.5" />, label: 'Referrals' },
+              { to: '/dashboard/recruitment/interviews', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Interviews' },
+              { to: '/dashboard/recruitment/offers', icon: <FileText className="w-3.5 h-3.5" />, label: 'Offers & Hire' },
+              { to: '/dashboard/recruitment/analytics', icon: <BarChart3 className="w-3.5 h-3.5" />, label: 'Analytics & ROI' },
+              { to: '/dashboard/recruitment/compliance', icon: <ShieldCheck className="w-3.5 h-3.5" />, label: 'EEO Compliance' },
+              { to: '/dashboard/recruitment/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
+            ];
+
+            if (isManagerRole) {
+              recSubItems = [
+                { to: '/dashboard/recruitment/requisitions', icon: <FileCheck className="w-3.5 h-3.5" />, label: 'Department Requisitions' },
+                { to: '/dashboard/recruitment/jobs', icon: <Briefcase className="w-3.5 h-3.5" />, label: 'Active Jobs' },
+                { to: '/dashboard/recruitment/candidates', icon: <Users className="w-3.5 h-3.5" />, label: 'Candidate Review' },
+                { to: '/dashboard/recruitment/interviews', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Interview Debriefs' },
+                { to: '/dashboard/recruitment/offers', icon: <FileText className="w-3.5 h-3.5" />, label: 'Offer Sign-offs' },
+              ];
+            }
+
             return (
               <SidebarNavGroup
                 key={item.to}
@@ -326,25 +557,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon={item.icon}
                 label={item.label}
                 collapsed={collapsed}
-                subItems={[
-                  { to: '/dashboard/recruitment', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
-                  { to: '/dashboard/recruitment/requisitions', icon: <FileCheck className="w-3.5 h-3.5" />, label: 'Requisitions' },
-                  { to: '/dashboard/recruitment/jobs', icon: <Briefcase className="w-3.5 h-3.5" />, label: 'Job Openings' },
-                  { to: '/dashboard/recruitment/pipeline', icon: <Kanban className="w-3.5 h-3.5" />, label: 'ATS Pipeline' },
-                  { to: '/dashboard/recruitment/candidates', icon: <Users className="w-3.5 h-3.5" />, label: 'Candidates' },
-                  { to: '/dashboard/recruitment/talent-pools', icon: <Database className="w-3.5 h-3.5" />, label: 'Talent Pools' },
-                  { to: '/dashboard/recruitment/referrals', icon: <UserPlus className="w-3.5 h-3.5" />, label: 'Referrals' },
-                  { to: '/dashboard/recruitment/interviews', icon: <CalendarEvent className="w-3.5 h-3.5" />, label: 'Interviews' },
-                  { to: '/dashboard/recruitment/offers', icon: <FileText className="w-3.5 h-3.5" />, label: 'Offers & Hire' },
-                  { to: '/dashboard/recruitment/analytics', icon: <BarChart3 className="w-3.5 h-3.5" />, label: 'Analytics & ROI' },
-                  { to: '/dashboard/recruitment/compliance', icon: <ShieldCheck className="w-3.5 h-3.5" />, label: 'EEO Compliance' },
-                  { to: '/dashboard/recruitment/settings', icon: <Sliders className="w-3.5 h-3.5" />, label: 'Settings' },
-                ]}
+                subItems={filterSubItems(recSubItems)}
               />
             );
           }
 
           if (item.to === '/dashboard/expenses') {
+            const isEmployeeOrSales = user?.role === 'employee' || user?.role === 'intern' || user?.role === 'sales' || user?.role === 'recruiter';
+            const isManagerRole = user?.role === 'manager';
+
+            let expSubItems = [
+              { to: '/dashboard/expenses', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
+              { to: '/dashboard/expenses/my-claims', icon: <Receipt className="w-3.5 h-3.5" />, label: 'My Claims' },
+              { to: '/dashboard/expenses/approvals', icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Approvals' },
+              { to: '/dashboard/expenses/budgets', icon: <PieChart className="w-3.5 h-3.5" />, label: 'Budgets' },
+              { to: '/dashboard/expenses/categories', icon: <Tags className="w-3.5 h-3.5" />, label: 'Categories & Policy' },
+            ];
+
+            if (isEmployeeOrSales) {
+              expSubItems = [
+                { to: '/dashboard/expenses/my-claims', icon: <Receipt className="w-3.5 h-3.5" />, label: 'My Claims & Scan' },
+              ];
+            } else if (isManagerRole) {
+              expSubItems = [
+                { to: '/dashboard/expenses/my-claims', icon: <Receipt className="w-3.5 h-3.5" />, label: 'My Claims' },
+                { to: '/dashboard/expenses/approvals', icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Team Approvals' },
+                { to: '/dashboard/expenses/budgets', icon: <PieChart className="w-3.5 h-3.5" />, label: 'Department Budget' },
+              ];
+            }
+
             return (
               <SidebarNavGroup
                 key={item.to}
@@ -352,13 +593,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon={item.icon}
                 label={item.label}
                 collapsed={collapsed}
-                subItems={[
-                  { to: '/dashboard/expenses', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
-                  { to: '/dashboard/expenses/my-claims', icon: <Receipt className="w-3.5 h-3.5" />, label: 'My Claims' },
-                  { to: '/dashboard/expenses/approvals', icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Approvals' },
-                  { to: '/dashboard/expenses/budgets', icon: <PieChart className="w-3.5 h-3.5" />, label: 'Budgets' },
-                  { to: '/dashboard/expenses/categories', icon: <Tags className="w-3.5 h-3.5" />, label: 'Categories & Policy' },
-                ]}
+                subItems={filterSubItems(expSubItems)}
               />
             );
           }
@@ -371,7 +606,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 icon={item.icon}
                 label={item.label}
                 collapsed={collapsed}
-                subItems={[
+                subItems={filterSubItems([
                   { to: '/dashboard/inventory', icon: <LayoutDashboard className="w-3.5 h-3.5" />, label: 'Overview' },
                   { to: '/dashboard/inventory/items', icon: <Boxes className="w-3.5 h-3.5" />, label: 'Items & Catalog' },
                   { to: '/dashboard/inventory/warehouses', icon: <Building2 className="w-3.5 h-3.5" />, label: 'Warehouses & Bins' },
@@ -381,7 +616,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   { to: '/dashboard/inventory/ai', icon: <Sparkles className="w-3.5 h-3.5" />, label: 'AI Copilot & Radar' },
                   { to: '/dashboard/inventory/analytics', icon: <BarChart3 className="w-3.5 h-3.5" />, label: 'Analytics & Reports' },
                   { to: '/dashboard/inventory/suppliers', icon: <Truck className="w-3.5 h-3.5" />, label: 'Suppliers' },
-                ]}
+                ])}
               />
             );
           }

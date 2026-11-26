@@ -61,7 +61,7 @@ const MONTH_NAMES = [
 
 export const PayrollPage: React.FC = () => {
   const { can } = useModuleAccess('hrms');
-  const { user } = useAuth();
+  const { user, organization } = useAuth();
   const isManagement = can('edit') || can('approve') || ['super_admin', 'admin', 'hr'].includes(user?.role || '');
 
   const [activeTab, setActiveTab] = useState<'runs' | 'payslips' | 'structures' | 'my_slips'>(
@@ -204,7 +204,7 @@ export const PayrollPage: React.FC = () => {
       input: {
         annualCtc: ctc,
         templateName: 'Custom CTC Structure',
-        currency: 'USD',
+        currency: organization?.baseCurrency || 'USD',
         earnings: {
           basic,
           hra,

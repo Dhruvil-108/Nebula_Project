@@ -120,7 +120,165 @@ export const adminApi = {
     }>('/admin/audit-logs', { params });
     return res.data;
   },
+
+  // ── Global Currency Migration Engine ──
+  getLiveRate: async (from: string, to: string) => {
+    const res = await apiClient.get<LiveFxRateResponse>('/admin/currency/live-rate', {
+      params: { from, to },
+    });
+    return res.data;
+  },
+
+  getSupportedCurrencies: async () => {
+    const res = await apiClient.get<{ success: boolean; currencies: SupportedCurrency[] }>(
+      '/admin/currency/supported'
+    );
+    return res.data.currencies;
+  },
+
+  refreshLiveFxCache: async (baseCurrency = 'USD') => {
+    const res = await apiClient.post<{ success: boolean; message: string }>('/admin/currency/refresh-cache', {
+      baseCurrency,
+    });
+    return res.data;
+  },
+
+  simulateCurrencyConversion: async (payload: {
+    sourceCurrency: string;
+    targetCurrency: string;
+    exchangeRate: number;
+    modules: string[];
+    strategy: string;
+  }) => {
+    const res = await apiClient.post<{ success: boolean; simulation: CurrencySimulationResult }>(
+      '/admin/currency/simulate',
+      payload
+    );
+    return res.data.simulation;
+  },
+
+  executeCurrencyConversion: async (payload: {
+    sourceCurrency: string;
+    targetCurrency: string;
+    exchangeRate: number;
+    rateSource: string;
+    liveProviderDetails?: { providerName: string; fetchedAt: string };
+    modules: string[];
+    strategy: string;
+    confirmationWord?: string;
+    confirm?: boolean;
+    notes?: string;
+  }) => {
+    const res = await apiClient.post<{
+      success: boolean;
+      message: string;
+      batchId: string;
+      sourceCurrency: string;
+      targetCurrency: string;
+      currencySymbol: string;
+      exchangeRate: number;
+      recordsAffected: { total: number; expenses: number; crm: number; hrms: number; inventory: number; recruitment?: number };
+      totalMonetaryImpact: { sourceTotal: number; convertedTotal: number };
+    }>(
+      '/admin/currency/execute',
+      payload
+    );
+    return res.data;
+  },
+
+  rollbackCurrencyConversion: async (batchId: string) => {
+    const res = await apiClient.post<{
+      success: boolean;
+      message: string;
+      batchId: string;
+      restoredBaseCurrency: string;
+      restoredCurrencySymbol: string;
+      rolledBackAt: string;
+    }>(
+      `/admin/currency/rollback/${batchId}`
+    );
+    return res.data;
+  },
+
+  getCurrencyMigrationHistory: async () => {
+    const res = await apiClient.get<{ success: boolean; history: CurrencyMigrationHistoryItem[] }>(
+      '/admin/currency/history'
+    );
+    return res.data.history;
+  },
 };
+
+export interface SupportedCurrency {
+  code: string;
+  name: string;
+  symbol: string;
+  decimalDigits: number;
+  flag: string;
+}
+
+export interface LiveFxRateResponse {
+  success: boolean;
+  from: string;
+  to: string;
+  rate: number;
+  provider: string;
+  lastUpdated: string;
+  isLive: boolean;
+  isFromCache?: boolean;
+  isFallback?: boolean;
+}
+
+export interface ModuleSimulationBreakdown {
+  recordsCount: number;
+  sourceAmount: number;
+  convertedAmount: number;
+  itemsSummary: string[];
+}
+
+export interface CurrencySimulationResult {
+  sourceCurrency: string;
+  targetCurrency: string;
+  exchangeRate: number;
+  strategy: string;
+  totalRecords: number;
+  totalSourceAmount: number;
+  totalConvertedAmount: number;
+  breakdown: {
+    expenses: ModuleSimulationBreakdown;
+    crm: ModuleSimulationBreakdown;
+    hrms: ModuleSimulationBreakdown;
+    inventory: ModuleSimulationBreakdown;
+  };
+  simulatedAt: string;
+}
+
+export interface CurrencyMigrationHistoryItem {
+  _id: string;
+  batchId: string;
+  sourceCurrency: string;
+  targetCurrency: string;
+  exchangeRate: number;
+  rateSource: string;
+  strategy: string;
+  modulesConverted: string[];
+  recordsAffected: {
+    expenses: number;
+    crm: number;
+    hrms: number;
+    inventory: number;
+    total: number;
+  };
+  totalMonetaryImpact: {
+    sourceTotal: number;
+    convertedTotal: number;
+  };
+  status: 'completed' | 'rolled_back' | 'failed';
+  createdAt: string;
+  rolledBackAt?: string | null;
+  initiatedById?: { fullName: string; email: string };
+  rolledBackById?: { fullName: string; email: string };
+  notes?: string;
+}
 
 // Shared with the UI for the role editor
 export const ADMIN_ASSIGNABLE_ROLES = [

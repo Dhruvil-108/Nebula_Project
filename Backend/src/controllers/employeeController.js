@@ -28,6 +28,50 @@ const isManagementRole = (role) =>
 const getEmployees = async (req, res) => {
   try {
     const { department, status, employmentType, search } = req.query;
+    const orgId = req.organizationId;
+
+    // Auto-sync any existing User in the organization who does not have an Employee record yet
+    try {
+      const allUsers = await User.find({ organizationId: orgId, status: { $ne: 'disabled' } }).lean();
+      const existingEmployees = await Employee.find({ organizationId: orgId }).select('userId email employeeCode').lean();
+      const linkedUserIds = new Set(existingEmployees.map((e) => e.userId?.toString()).filter(Boolean));
+      const linkedEmails = new Set(existingEmployees.map((e) => e.email?.toLowerCase()).filter(Boolean));
+
+      let nextCodeNum = existingEmployees.length + 1;
+      for (const u of allUsers) {
+        const uIdStr = u._id.toString();
+        const uEmail = u.email ? u.email.toLowerCase() : '';
+        if (!linkedUserIds.has(uIdStr) && !linkedEmails.has(uEmail)) {
+          const code = `EMP-${String(nextCodeNum++).padStart(3, '0')}`;
+          try {
+            await Employee.create({
+              organizationId: orgId,
+              userId: u._id,
+              employeeCode: code,
+              fullName: u.fullName,
+              email: u.email,
+              designation: u.role ? u.role.replace('_', ' ').toUpperCase() : 'EMPLOYEE',
+              status: u.status === 'active' ? 'active' : 'invited',
+              employmentType: 'full_time',
+              joiningDate: u.createdAt || new Date(),
+              personalInfo: {},
+              statutoryIds: {},
+              bankDetails: {},
+            });
+          } catch (createErr) {
+            // Ignore potential race duplicate
+          }
+        } else if (!linkedUserIds.has(uIdStr) && linkedEmails.has(uEmail)) {
+          await Employee.updateOne(
+            { organizationId: orgId, email: uEmail, userId: null },
+            { $set: { userId: u._id } }
+          );
+        }
+      }
+    } catch (syncErr) {
+      console.warn('[getEmployees] Auto-sync users warning:', syncErr.message);
+    }
+
     const extra = {};
 
     if (department) {
@@ -55,7 +99,26 @@ const getEmployees = async (req, res) => {
       .limit(500)
       .lean();
 
-    return res.json(employees);
+    // Normalize field aliases so frontend views always receive consistent properties
+    const normalized = employees.map((emp) => ({
+      ...emp,
+      personalInfo: {
+        ...(emp.personalInfo || {}),
+        dob: emp.personalInfo?.dob || emp.personalInfo?.dateOfBirth || null,
+        dateOfBirth: emp.personalInfo?.dateOfBirth || emp.personalInfo?.dob || null,
+        currentAddress: emp.personalInfo?.currentAddress || emp.personalInfo?.address || '',
+        permanentAddress: emp.personalInfo?.permanentAddress || '',
+      },
+      statutoryIds: {
+        ...(emp.statutoryIds || {}),
+        pan: emp.statutoryIds?.pan || emp.statutoryIds?.taxId || '',
+        taxId: emp.statutoryIds?.taxId || emp.statutoryIds?.pan || '',
+        aadhaar: emp.statutoryIds?.aadhaar || emp.statutoryIds?.nationalId || '',
+        nationalId: emp.statutoryIds?.nationalId || emp.statutoryIds?.aadhaar || '',
+      },
+    }));
+
+    return res.json(normalized);
   } catch (err) {
     console.error('[employeeController.getEmployees] Error:', err);
     return res.status(500).json({ error: 'Failed to retrieve employees.' });
@@ -232,6 +295,20 @@ const getEmployeeById = async (req, res) => {
 
     return res.json({
       ...employee,
+      personalInfo: {
+        ...(employee.personalInfo || {}),
+        dob: employee.personalInfo?.dob || employee.personalInfo?.dateOfBirth || null,
+        dateOfBirth: employee.personalInfo?.dateOfBirth || employee.personalInfo?.dob || null,
+        currentAddress: employee.personalInfo?.currentAddress || employee.personalInfo?.address || '',
+        permanentAddress: employee.personalInfo?.permanentAddress || '',
+      },
+      statutoryIds: {
+        ...(employee.statutoryIds || {}),
+        pan: employee.statutoryIds?.pan || employee.statutoryIds?.taxId || '',
+        taxId: employee.statutoryIds?.taxId || employee.statutoryIds?.pan || '',
+        aadhaar: employee.statutoryIds?.aadhaar || employee.statutoryIds?.nationalId || '',
+        nationalId: employee.statutoryIds?.nationalId || employee.statutoryIds?.aadhaar || '',
+      },
       documents,
       activities,
       leaveBalances: leaveBalances.map((b) => ({

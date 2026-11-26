@@ -2,11 +2,12 @@ import React from 'react';
 import { Shield, CheckSquare, Square } from 'lucide-react';
 import { clsx } from 'clsx';
 import { ROLE_LABELS, ROLE_COLORS } from '../../types/user';
-import type {
-  PermissionAction,
-  PermissionModule,
-  PermissionRole,
-  PermissionRow,
+import {
+  CHILD_TO_PARENT,
+  type PermissionAction,
+  type PermissionModule,
+  type PermissionRole,
+  type PermissionRow,
 } from '../../types/permissions';
 import { PermissionCell } from './PermissionCell';
 
@@ -99,6 +100,8 @@ export const PermissionGridRow: React.FC<PermissionGridRowProps> = ({
           actions: [],
         };
         const isDirty = dirtyCells.has(key);
+        const parentMod = CHILD_TO_PARENT[mod];
+        const parentEnabled = parentMod ? (rowValues[parentMod]?.enabled ?? false) : true;
 
         return (
           <td key={mod} className="p-3 min-w-[200px] align-top">
@@ -107,6 +110,7 @@ export const PermissionGridRow: React.FC<PermissionGridRowProps> = ({
               module={mod}
               value={val}
               isDirty={isDirty}
+              parentEnabled={parentEnabled}
               onToggleEnabled={onToggleEnabled}
               onToggleAction={onToggleAction}
             />

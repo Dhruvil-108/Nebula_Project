@@ -302,7 +302,7 @@ export const analyticsApi = {
   },
 
   generateAiSummary: async (params?: AnalyticsFilterParams): Promise<AiExecutiveSummaryResponse> => {
-    const res = await apiClient.post('/analytics/ai-summary', null, { params });
+    const res = await apiClient.post('/analytics/ai-summary', {}, { params });
     return res.data;
   },
 

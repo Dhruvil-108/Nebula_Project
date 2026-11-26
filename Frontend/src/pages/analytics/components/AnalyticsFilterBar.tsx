@@ -94,8 +94,9 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
           >
             <option value="7d" className="bg-white text-slate-800">Last 7 Days</option>
             <option value="30d" className="bg-white text-slate-800">Last 30 Days</option>
-            <option value="90d" className="bg-white text-slate-800">This Quarter</option>
+            <option value="90d" className="bg-white text-slate-800">This Quarter (90 Days)</option>
             <option value="ytd" className="bg-white text-slate-800">Year to Date (YTD)</option>
+            <option value="all" className="bg-white text-slate-800">All Time (Comprehensive)</option>
           </ThemedSelect>
         </div>
 

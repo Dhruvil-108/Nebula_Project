@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { clsx } from 'clsx';
 import {
   ShieldAlert,
   Search,
@@ -15,10 +16,15 @@ import {
   PermissionGrid,
   PermissionGridSkeleton,
 } from '../components/permissions/PermissionGrid';
+import { PermissionAccordionView } from '../components/permissions/PermissionAccordionView';
 import { UnsavedChangesBar } from '../components/permissions/UnsavedChangesBar';
 import {
+  PARENT_MODULES,
+  PARENT_TO_CHILDREN,
+  CHILD_TO_PARENT,
   type PermissionAction,
   type PermissionModule,
+  type PermissionParentModule,
   type PermissionRole,
   type PermissionRow,
 } from '../types/permissions';
@@ -39,6 +45,12 @@ export const ManagePermissionsPage: React.FC = () => {
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
+
+  // View mode: 'accordion' (Default, matching reference image) vs 'matrix'
+  const [viewMode, setViewMode] = useState<'accordion' | 'matrix'>('accordion');
+
+  // Currently focused role for the accordion structure
+  const [selectedRole, setSelectedRole] = useState<PermissionRole>('manager');
 
   // Staged local grid state: key = `${role}-${module}`
   const [stagedGrid, setStagedGrid] = useState<Record<string, PermissionRow>>({});
@@ -106,13 +118,20 @@ export const ManagePermissionsPage: React.FC = () => {
     return updates;
   }, [dirtyCells, stagedGrid]);
 
+  // Module scope filter: All vs Parent Only vs individual Parent Families
+  const [moduleScope, setModuleScope] = useState<'all' | 'parents' | PermissionParentModule>('all');
+
   // Handlers for cell toggles
+  // STRICT CONDITION ENFORCEMENT:
+  // 1. If disabling a Parent Module, auto-disable all its Child Sub-Modules for this role.
+  // 2. If enabling a Child Sub-Module, auto-enable its Parent Module for this role.
   const handleToggleEnabled = useCallback(
     (role: PermissionRole, module: PermissionModule, enabled: boolean) => {
-      const key = `${role}-${module}`;
       setStagedGrid((prev) => {
-        const current = prev[key] || { role, module, enabled: false, actions: [] };
-        // If enabling and actions are currently empty, auto-populate with at least 'view'
+        const next = { ...prev };
+        const key = `${role}-${module}`;
+        const current = next[key] || { role, module, enabled: false, actions: [] };
+
         const nextActions =
           enabled && current.actions.length === 0
             ? (['view'] as PermissionAction[])
@@ -120,14 +139,39 @@ export const ManagePermissionsPage: React.FC = () => {
             ? current.actions
             : [];
 
-        return {
-          ...prev,
-          [key]: {
-            ...current,
-            enabled,
-            actions: nextActions,
-          },
+        next[key] = {
+          ...current,
+          enabled,
+          actions: nextActions,
         };
+
+        // Rule 1: If disabling a Parent Module, disable all its children
+        if (PARENT_MODULES.includes(module as PermissionParentModule) && !enabled) {
+          const children = PARENT_TO_CHILDREN[module as PermissionParentModule] || [];
+          children.forEach((child) => {
+            const childKey = `${role}-${child}`;
+            const childCurrent = next[childKey] || { role, module: child, enabled: false, actions: [] };
+            next[childKey] = {
+              ...childCurrent,
+              enabled: false,
+              actions: [],
+            };
+          });
+        }
+
+        // Rule 2: If enabling a Child Sub-Module, auto-enable its parent module
+        const parentMod = CHILD_TO_PARENT[module];
+        if (parentMod && enabled) {
+          const parentKey = `${role}-${parentMod}`;
+          const parentCurrent = next[parentKey] || { role, module: parentMod, enabled: false, actions: [] };
+          next[parentKey] = {
+            ...parentCurrent,
+            enabled: true,
+            actions: parentCurrent.actions.length > 0 ? parentCurrent.actions : (['view'] as PermissionAction[]),
+          };
+        }
+
+        return next;
       });
     },
     []
@@ -140,9 +184,10 @@ export const ManagePermissionsPage: React.FC = () => {
       action: PermissionAction,
       active: boolean
     ) => {
-      const key = `${role}-${module}`;
       setStagedGrid((prev) => {
-        const current = prev[key] || { role, module, enabled: false, actions: [] };
+        const next = { ...prev };
+        const key = `${role}-${module}`;
+        const current = next[key] || { role, module, enabled: false, actions: [] };
         const currentActions = new Set(current.actions);
         if (active) {
           currentActions.add(action);
@@ -154,14 +199,25 @@ export const ManagePermissionsPage: React.FC = () => {
         // If all actions removed, turn off enabled
         const nextEnabled = active ? true : nextActions.length > 0;
 
-        return {
-          ...prev,
-          [key]: {
-            ...current,
-            enabled: nextEnabled,
-            actions: nextActions,
-          },
+        next[key] = {
+          ...current,
+          enabled: nextEnabled,
+          actions: nextActions,
         };
+
+        // If activating an action on a child module, ensure parent is enabled
+        const parentMod = CHILD_TO_PARENT[module];
+        if (parentMod && nextEnabled) {
+          const parentKey = `${role}-${parentMod}`;
+          const parentCurrent = next[parentKey] || { role, module: parentMod, enabled: false, actions: [] };
+          next[parentKey] = {
+            ...parentCurrent,
+            enabled: true,
+            actions: parentCurrent.actions.length > 0 ? parentCurrent.actions : (['view'] as PermissionAction[]),
+          };
+        }
+
+        return next;
       });
     },
     []
@@ -206,11 +262,65 @@ export const ManagePermissionsPage: React.FC = () => {
               ? ['view', 'create', 'edit', 'delete', 'approve']
               : [],
           };
+
+          // If turning off parent column, cascade turn off its children
+          if (PARENT_MODULES.includes(module as PermissionParentModule) && !enableAll) {
+            const children = PARENT_TO_CHILDREN[module as PermissionParentModule] || [];
+            children.forEach((child) => {
+              const childKey = `${r}-${child}`;
+              next[childKey] = {
+                role: r,
+                module: child,
+                enabled: false,
+                actions: [],
+              };
+            });
+          }
+
+          // If turning on child column, ensure parent is turned on
+          const parentMod = CHILD_TO_PARENT[module];
+          if (parentMod && enableAll) {
+            const parentKey = `${r}-${parentMod}`;
+            const parentCurrent = next[parentKey] || { role: r, module: parentMod, enabled: false, actions: [] };
+            next[parentKey] = {
+              ...parentCurrent,
+              enabled: true,
+              actions: parentCurrent.actions.length > 0 ? parentCurrent.actions : (['view'] as PermissionAction[]),
+            };
+          }
         });
         return next;
       });
     },
     [data?.catalog.roles]
+  );
+
+  // Batch toggle for a parent module and all its children for a specific role
+  const handleBatchParentModule = useCallback(
+    (role: PermissionRole, parent: PermissionParentModule, enableAll: boolean) => {
+      setStagedGrid((prev) => {
+        const next = { ...prev };
+        const parentKey = `${role}-${parent}`;
+        next[parentKey] = {
+          role,
+          module: parent,
+          enabled: enableAll,
+          actions: enableAll ? ['view', 'create', 'edit', 'delete', 'approve'] : [],
+        };
+        const children = PARENT_TO_CHILDREN[parent] || [];
+        children.forEach((child) => {
+          const childKey = `${role}-${child}`;
+          next[childKey] = {
+            role,
+            module: child,
+            enabled: enableAll,
+            actions: enableAll ? ['view', 'create', 'edit'] : [],
+          };
+        });
+        return next;
+      });
+    },
+    []
   );
 
   // Save changes
@@ -227,7 +337,7 @@ export const ManagePermissionsPage: React.FC = () => {
   // Active vs all roles toggle
   const [roleFilter, setRoleFilter] = useState<'all' | 'active'>('all');
 
-  // Filter roles and modules based on search and active toggle
+  // Filter roles and modules based on search, active toggle and scope
   const filteredRoles = useMemo(() => {
     if (!data?.catalog.roles) return [];
     let roles = data.catalog.roles;
@@ -241,12 +351,24 @@ export const ManagePermissionsPage: React.FC = () => {
 
   const filteredModules = useMemo(() => {
     if (!data?.catalog.modules) return [];
-    if (!searchQuery.trim()) return data.catalog.modules;
+    let modules = data.catalog.modules;
+
+    // Apply module scope filter
+    if (moduleScope === 'parents') {
+      modules = modules.filter((m) => PARENT_MODULES.includes(m as PermissionParentModule));
+    } else if (moduleScope !== 'all') {
+      // Filter to parent and its child submodules
+      const parent = moduleScope as PermissionParentModule;
+      const children = PARENT_TO_CHILDREN[parent] || [];
+      modules = modules.filter((m) => m === parent || children.includes(m));
+    }
+
+    if (!searchQuery.trim()) return modules;
     const q = searchQuery.toLowerCase();
     // If the query matches module names, filter columns as well
-    const matched = data.catalog.modules.filter((m) => m.toLowerCase().includes(q));
-    return matched.length > 0 ? matched : data.catalog.modules;
-  }, [data?.catalog.modules, searchQuery]);
+    const matched = modules.filter((m) => m.toLowerCase().includes(q));
+    return matched.length > 0 ? matched : modules;
+  }, [data?.catalog.modules, moduleScope, searchQuery]);
 
   // ── Guard: Super Admin only ──
   if (user && user.role !== 'super_admin') {
@@ -300,6 +422,34 @@ export const ManagePermissionsPage: React.FC = () => {
               placeholder="Filter roles or modules..."
               className="w-full bg-white border border-[#ece0d6] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1a1a1a] placeholder-[#9b9b9b] focus:outline-none focus:ring-2 focus:ring-[#f0512f] transition-all shadow-xs"
             />
+          </div>
+
+          {/* View Mode Toggle Switcher */}
+          <div className="flex items-center p-1 bg-white border border-[#ece0d6] rounded-xl shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('accordion')}
+              className={clsx(
+                'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
+                viewMode === 'accordion'
+                  ? 'bg-orange-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              )}
+            >
+              Tree Structure
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('matrix')}
+              className={clsx(
+                'px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer',
+                viewMode === 'matrix'
+                  ? 'bg-orange-600 text-white shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              )}
+            >
+              Matrix Table
+            </button>
           </div>
 
           {/* Top Save Changes Button */}
@@ -432,19 +582,104 @@ export const ManagePermissionsPage: React.FC = () => {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.4 }}
+          className="space-y-4"
         >
-          <PermissionGrid
-            roles={filteredRoles}
-            modules={filteredModules}
-            gridState={stagedGrid}
-            dirtyCells={dirtyCells}
-            searchQuery={searchQuery}
-            onClearSearch={() => setSearchQuery('')}
-            onToggleEnabled={handleToggleEnabled}
-            onToggleAction={handleToggleAction}
-            onBatchRow={handleBatchRow}
-            onBatchColumn={handleBatchColumn}
-          />
+          {viewMode === 'accordion' ? (
+            /* ── Reference UI Structure: Accordion Tree View ── */
+            <PermissionAccordionView
+              selectedRole={selectedRole}
+              roles={filteredRoles}
+              onSelectRole={setSelectedRole}
+              activeRoles={data.activeRoles}
+              gridState={stagedGrid}
+              dirtyCells={dirtyCells}
+              searchQuery={searchQuery}
+              onToggleEnabled={handleToggleEnabled}
+              onToggleAction={handleToggleAction}
+              onBatchRole={handleBatchRow}
+              onBatchParentModule={handleBatchParentModule}
+            />
+          ) : (
+            /* ── Alternate: Horizontal Matrix Grid ── */
+            <>
+              {/* Module Scope & Hierarchy Filter */}
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-[#ece0d6] shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-800">Module Scope:</span>
+                  <span className="text-[11px] text-slate-500 hidden md:inline">
+                    View & customize permissions for Parent and Child Sub-Modules:
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setModuleScope('all')}
+                    className={clsx(
+                      'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border',
+                      moduleScope === 'all'
+                        ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    )}
+                  >
+                    All Modules
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModuleScope('parents')}
+                    className={clsx(
+                      'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border',
+                      moduleScope === 'parents'
+                        ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    )}
+                  >
+                    Core Parents Only
+                  </button>
+                  {(['crm', 'hrms', 'recruitment', 'expenses', 'inventory', 'analytics'] as PermissionParentModule[]).map((p) => {
+                    const childrenCount = PARENT_TO_CHILDREN[p]?.length || 0;
+                    const isSelected = moduleScope === p;
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setModuleScope(p)}
+                        className={clsx(
+                          'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer border flex items-center gap-1',
+                          isSelected
+                            ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        )}
+                      >
+                        <span>{p.toUpperCase()}</span>
+                        <span
+                          className={clsx(
+                            'text-[10px] px-1 rounded-full font-mono',
+                            isSelected ? 'bg-orange-700 text-white' : 'bg-slate-100 text-slate-500'
+                          )}
+                        >
+                          +{childrenCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <PermissionGrid
+                roles={filteredRoles}
+                modules={filteredModules}
+                gridState={stagedGrid}
+                dirtyCells={dirtyCells}
+                searchQuery={searchQuery}
+                onClearSearch={() => setSearchQuery('')}
+                onToggleEnabled={handleToggleEnabled}
+                onToggleAction={handleToggleAction}
+                onBatchRow={handleBatchRow}
+                onBatchColumn={handleBatchColumn}
+              />
+            </>
+          )}
         </motion.div>
       ) : null}
 

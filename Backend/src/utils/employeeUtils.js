@@ -95,7 +95,27 @@ async function resolveUserFromEmployee(organizationId, employeeId) {
   return employee?.userId || null;
 }
 
+/**
+ * Resolves canonical employee ID for a given user.
+ *
+ * @param {string|mongoose.Types.ObjectId} organizationId
+ * @param {string|mongoose.Types.ObjectId} userId
+ * @returns {Promise<{ employeeId: mongoose.Types.ObjectId|null, employee: Employee|null }>}
+ */
+async function resolveCanonicalEmployeeId(organizationId, userId) {
+  try {
+    const employee = await resolveEmployeeFromUser(organizationId, userId);
+    return {
+      employeeId: employee ? employee._id : null,
+      employee,
+    };
+  } catch (err) {
+    return { employeeId: null, employee: null };
+  }
+}
+
 module.exports = {
   resolveEmployeeFromUser,
   resolveUserFromEmployee,
+  resolveCanonicalEmployeeId,
 };

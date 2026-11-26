@@ -21,9 +21,12 @@ import {
   useDeleteDepartmentBudget,
   useBudgetForecasts,
 } from '../../hooks/useExpenses';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatMoney } from '../../lib/currency';
 import type { DepartmentBudget } from '../../types/expenses';
 
 export const ExpenseBudgetsPage: React.FC = () => {
+  const { organization } = useAuth();
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [showAllocateModal, setShowAllocateModal] = useState(false);
@@ -134,7 +137,7 @@ export const ExpenseBudgetsPage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-[#ECE0D6] bg-white shadow-2xs space-y-1">
           <span className="text-xs font-semibold text-[#64748b]">Total Allocated Budget</span>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${totalAllocated.toLocaleString()}
+            {formatMoney(totalAllocated, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-slate-400 block pt-1">
             Fiscal Year {selectedYear} · {budgets.length} departments
@@ -144,7 +147,7 @@ export const ExpenseBudgetsPage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-[#ECE0D6] bg-white shadow-2xs space-y-1">
           <span className="text-xs font-semibold text-[#64748b]">Actual Spend (Approved)</span>
           <p className="text-2xl font-extrabold text-emerald-600 font-mono">
-            ${totalSpent.toLocaleString()}
+            {formatMoney(totalSpent, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-emerald-700 block pt-1">
             {overallUsedPercent}% of total ceiling consumed
@@ -154,7 +157,7 @@ export const ExpenseBudgetsPage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-[#ECE0D6] bg-white shadow-2xs space-y-1">
           <span className="text-xs font-semibold text-[#64748b]">Pending in Review</span>
           <p className="text-2xl font-extrabold text-amber-600 font-mono">
-            ${totalPending.toLocaleString()}
+            {formatMoney(totalPending, organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-amber-700 block pt-1">Awaiting approval actions</span>
         </div>
@@ -162,7 +165,7 @@ export const ExpenseBudgetsPage: React.FC = () => {
         <div className="p-4 rounded-2xl border border-[#ECE0D6] bg-white shadow-2xs space-y-1">
           <span className="text-xs font-semibold text-[#64748b]">Remaining Liquidity</span>
           <p className="text-2xl font-extrabold text-[#111827] font-mono">
-            ${Math.max(0, totalAllocated - totalSpent).toLocaleString()}
+            {formatMoney(Math.max(0, totalAllocated - totalSpent), organization?.baseCurrency, { decimals: 0 })}
           </p>
           <span className="text-[11px] text-slate-400 block pt-1">Available for allocation</span>
         </div>
@@ -251,19 +254,19 @@ export const ExpenseBudgetsPage: React.FC = () => {
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-medium">Spent</span>
                   <span className="font-bold text-slate-900 font-mono">
-                    ${b.spentAmount.toFixed(0)}
+                    {formatMoney(b.spentAmount, b.currency || organization?.baseCurrency, { decimals: 0 })}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-medium">Pending</span>
                   <span className="font-semibold text-amber-600 font-mono">
-                    ${b.pendingAmount.toFixed(0)}
+                    {formatMoney(b.pendingAmount, b.currency || organization?.baseCurrency, { decimals: 0 })}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-400 block font-medium">Remaining</span>
                   <span className="font-bold text-slate-900 font-mono">
-                    ${b.remainingAmount.toFixed(0)}
+                    {formatMoney(b.remainingAmount, b.currency || organization?.baseCurrency, { decimals: 0 })}
                   </span>
                 </div>
               </div>

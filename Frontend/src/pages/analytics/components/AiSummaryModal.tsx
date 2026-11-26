@@ -17,6 +17,8 @@ interface AiSummaryModalProps {
   onClose: () => void;
   data: AiExecutiveSummaryResponse | null;
   isLoading: boolean;
+  onGenerate?: () => void;
+  error?: string | null;
 }
 
 export const AiSummaryModal: React.FC<AiSummaryModalProps> = ({
@@ -24,10 +26,21 @@ export const AiSummaryModal: React.FC<AiSummaryModalProps> = ({
   onClose,
   data,
   isLoading,
+  onGenerate,
+  error,
 }) => {
   if (!isOpen) return null;
 
-  const content = data?.data;
+  // Ultra-resilient content unwrap (handles raw, single, or multi-wrapped responses)
+  const rawContent: any = (data as any)?.summary
+    ? (data as any)
+    : (data as any)?.data?.summary
+    ? (data as any).data
+    : (data as any)?.data?.data?.summary
+    ? (data as any).data.data
+    : data?.data;
+
+  const content: AiExecutiveSummaryResponse['data'] | undefined = rawContent;
   const health = content?.enterpriseHealthAssessment || 'Stable';
 
   const healthColor =
@@ -158,8 +171,37 @@ export const AiSummaryModal: React.FC<AiSummaryModalProps> = ({
                 </div>
               </>
             ) : (
-              <div className="py-12 text-center text-slate-400 text-sm">
-                No summary available. Click "Generate AI Insights" to evaluate.
+              <div className="py-12 text-center text-slate-500 text-sm space-y-4">
+                {error ? (
+                  <div className="max-w-md mx-auto p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 text-left flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="flex-1 space-y-1">
+                      <div className="font-bold text-rose-900">Executive Synthesis Notice</div>
+                      <p className="text-slate-700 leading-relaxed">{error}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+                    <Lightbulb className="w-6 h-6" />
+                  </div>
+                )}
+                <p>
+                  {error
+                    ? 'Unable to complete synthesis. Click below to retry.'
+                    : 'No summary generated for this scope yet. Click below to synthesize grounded insights.'}
+                </p>
+                {onGenerate && (
+                  <button
+                    type="button"
+                    onClick={onGenerate}
+                    disabled={isLoading}
+                    style={{ backgroundColor: '#f0512f', color: '#ffffff' }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold hover:opacity-90 active:scale-[0.98] transition cursor-pointer shadow-md shadow-[#f0512f]/20 disabled:opacity-50"
+                  >
+                    <Sparkles className="w-4 h-4 text-amber-200 animate-pulse" />
+                    <span>{isLoading ? 'Synthesizing Narrative...' : error ? 'Retry AI Synthesis' : 'Generate AI Insights'}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -170,12 +212,25 @@ export const AiSummaryModal: React.FC<AiSummaryModalProps> = ({
               <Cpu className="w-3.5 h-3.5 text-[#f0512f]" />
               <span>Model: openai/gpt-oss-120b · Zero hallucination arithmetic enforced</span>
             </div>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors"
-            >
-              Close
-            </button>
+            <div className="flex items-center gap-2">
+              {content && onGenerate && (
+                <button
+                  type="button"
+                  onClick={onGenerate}
+                  disabled={isLoading}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#f0512f]" />
+                  <span>Regenerate</span>
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium transition-colors cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>

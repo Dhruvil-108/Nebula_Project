@@ -23,14 +23,19 @@ async function calculateMileage({
   const numDistance = Math.max(0, parseFloat(distance) || 0);
 
   // Look up active rate in database for this organization
-  const customRate = await MileageRate.findOne({
-    organizationId,
-    vehicleType,
-    active: true,
-    deletedAt: null,
-    effectiveFrom: { $lte: new Date(date) },
-    $or: [{ effectiveTo: null }, { effectiveTo: { $gte: new Date(date) } }],
-  }).lean();
+  let customRate = null;
+  try {
+    customRate = await MileageRate.findOne({
+      organizationId,
+      vehicleType,
+      active: true,
+      deletedAt: null,
+      effectiveFrom: { $lte: new Date(date) },
+      $or: [{ effectiveTo: null }, { effectiveTo: { $gte: new Date(date) } }],
+    }).lean();
+  } catch (err) {
+    customRate = null;
+  }
 
   let ratePerUnit = 0;
   let rateUnit = unit;

@@ -6,7 +6,11 @@
   "type": "commonjs",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node test_expenses_full_suite.js",
+    "test:expenses": "node src/scripts/test_expenses_e2e_full.js",
+    "test:currency": "node src/scripts/test_currency_migration_full.js",
+    "test:recruitment": "node src/scripts/test_recruitment_e2e_full.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

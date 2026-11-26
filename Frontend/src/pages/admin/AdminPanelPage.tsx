@@ -43,7 +43,9 @@ import {
   CalendarCheck,
   ShieldAlert,
   LogIn,
+  Coins,
 } from 'lucide-react';
+import { CurrencyEngineTab } from '../../components/admin/CurrencyEngineTab';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   useAdminOverview,
@@ -957,7 +959,7 @@ const AuditTab: React.FC = () => {
 // ─────────────────────────────────────────────────────────
 // Main page
 // ─────────────────────────────────────────────────────────
-type TabKey = 'overview' | 'accounts' | 'permissions' | 'audit';
+type TabKey = 'overview' | 'accounts' | 'permissions' | 'audit' | 'currency';
 
 export const AdminPanelPage: React.FC = () => {
   const { user } = useAuth();
@@ -981,6 +983,7 @@ export const AdminPanelPage: React.FC = () => {
     ...(isSuper
       ? [
           { key: 'permissions' as TabKey, label: 'Permission Matrix', icon: <ShieldCheck className="w-4 h-4" /> },
+          { key: 'currency' as TabKey, label: 'Currency Engine', icon: <Coins className="w-4 h-4" /> },
           { key: 'audit' as TabKey, label: 'Audit Trail', icon: <ScrollText className="w-4 h-4" /> },
         ]
       : []),
@@ -1148,6 +1151,8 @@ export const AdminPanelPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {tab === 'currency' && isSuper && <CurrencyEngineTab />}
 
       {tab === 'audit' && isSuper && <AuditTab />}
     </div>

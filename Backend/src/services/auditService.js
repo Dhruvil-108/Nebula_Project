@@ -35,27 +35,34 @@ function computeFieldDiff(before, after) {
 async function logAuditEvent({
   organizationId,
   actorId = null,
+  actorUserId = null,
   action,
   entity,
+  entityType = null,
   entityId = null,
   before = null,
   after = null,
   metadata = {},
   ip = null,
+  req = null,
 }) {
   try {
+    const finalEntity = entity || entityType || 'System';
+    const finalActor = actorId || actorUserId || req?.user?._id || null;
+    const finalIp = ip || req?.ip || null;
+
     const changes = computeFieldDiff(before, after);
     const logData = {
       organizationId,
-      actor: actorId,
+      actor: finalActor,
       action,
-      entity,
+      entity: finalEntity,
       entityId,
       metadata: {
         ...metadata,
         changes: changes.length > 0 ? changes : undefined,
       },
-      ip,
+      ip: finalIp,
     };
 
     const entry = await AuditLog.create(logData);

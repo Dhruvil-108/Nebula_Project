@@ -48,7 +48,7 @@ const requireAuth = async (req, res, next) => {
 
     // 4b. Platform-level suspension check — a suspended org's users are
     //     blocked immediately, with a clear (non-generic) error.
-    const org = await Organization.findById(user.organizationId).select('isSuspended').lean();
+    const org = await Organization.findById(user.organizationId).select('isSuspended primaryFocus').lean();
     if (org?.isSuspended) {
       return res.status(403).json({
         error: 'Your organization has been suspended by the platform administrator. Contact support.',
@@ -59,6 +59,7 @@ const requireAuth = async (req, res, next) => {
     // 5. Attach to request for downstream middleware and controllers
     req.user = user;
     req.organizationId = user.organizationId;
+    req.organization = org;
 
     next();
   } catch (err) {

@@ -38,7 +38,7 @@ type TabKey = 'overview' | 'crm' | 'recruitment' | 'expenses' | 'inventory' | 'h
 export const UnifiedAnalyticsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [scope, setScope] = useState<'tenant' | 'company' | 'user'>('tenant');
-  const [datePreset, setDatePreset] = useState<string>('30d');
+  const [datePreset, setDatePreset] = useState<string>('90d');
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Data states
@@ -54,6 +54,7 @@ export const UnifiedAnalyticsPage: React.FC = () => {
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
   const [aiSummaryData, setAiSummaryData] = useState<AiExecutiveSummaryResponse | null>(null);
   const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   // Compute date range
   const getFilterParams = (): AnalyticsFilterParams => {
@@ -70,6 +71,10 @@ export const UnifiedAnalyticsPage: React.FC = () => {
       params.startDate = d.toISOString().split('T')[0];
     } else if (datePreset === 'ytd') {
       params.startDate = `${now.getFullYear()}-01-01`;
+    } else if (datePreset === 'all') {
+      // All time comprehensive - no startDate restriction
+      delete params.startDate;
+      delete params.endDate;
     }
     return params;
   };
@@ -115,11 +120,18 @@ export const UnifiedAnalyticsPage: React.FC = () => {
   const handleOpenAiSummary = async () => {
     setIsAiModalOpen(true);
     setIsAiLoading(true);
+    setAiError(null);
     try {
       const res = await analyticsApi.generateAiSummary(getFilterParams());
       setAiSummaryData(res);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to generate AI executive summary:', err);
+      const errMsg =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to synthesize AI brief. Please verify network connection or try again.';
+      setAiError(errMsg);
     } finally {
       setIsAiLoading(false);
     }
@@ -249,6 +261,8 @@ export const UnifiedAnalyticsPage: React.FC = () => {
         onClose={() => setIsAiModalOpen(false)}
         data={aiSummaryData}
         isLoading={isAiLoading}
+        onGenerate={handleOpenAiSummary}
+        error={aiError}
       />
     </div>
   );

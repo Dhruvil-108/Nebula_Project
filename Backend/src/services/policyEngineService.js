@@ -114,7 +114,9 @@ async function evaluateClaimPolicies({ organizationId, departmentId, employmentT
       violations,
     };
   } catch (error) {
-    console.error('Error evaluating claim policies:', error);
+    if (error.name !== 'MongooseError') {
+      console.error('Error evaluating claim policies:', error);
+    }
     return { canSubmit: true, hasBlocks: false, violations: [] };
   }
 }

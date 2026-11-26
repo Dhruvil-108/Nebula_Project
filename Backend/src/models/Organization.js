@@ -46,6 +46,17 @@ const organizationSchema = new mongoose.Schema(
       trim: true,
       default: '#f0512f',
     },
+    baseCurrency: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: 'USD',
+    },
+    currencySymbol: {
+      type: String,
+      trim: true,
+      default: '$',
+    },
     primaryFocus: {
       type: [String],
       enum: {

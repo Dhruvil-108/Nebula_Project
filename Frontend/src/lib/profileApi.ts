@@ -5,6 +5,7 @@ export interface UserProfile {
   id: string;
   fullName: string;
   email: string;
+  phone?: string;
   role: string;
   status: string;
   joinedAt: string;
@@ -20,10 +21,65 @@ export interface OrganizationProfile {
   companySize?: string | null;
 }
 
+export interface PersonalInfo {
+  dob?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string;
+  maritalStatus?: string;
+  bloodGroup?: string;
+  nationality?: string;
+  address?: string;
+  currentAddress?: string;
+  permanentAddress?: string;
+}
+
+export interface StatutoryIds {
+  pan?: string;
+  taxId?: string;
+  aadhaar?: string;
+  nationalId?: string;
+  uan?: string;
+  passportNumber?: string;
+  passportExpiry?: string | null;
+  drivingLicense?: string;
+}
+
+export interface BankDetails {
+  accountName?: string;
+  accountNumber?: string;
+  bankName?: string;
+  ifscOrRouting?: string;
+  branchName?: string;
+}
+
+export interface EmployeeDossier {
+  id?: string;
+  employeeCode?: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  designation?: string;
+  personalInfo?: PersonalInfo;
+  statutoryIds?: StatutoryIds;
+  bankDetails?: BankDetails;
+  education?: any[];
+  workHistory?: any[];
+}
+
 export interface ProfileData {
   user: UserProfile;
   organization: OrganizationProfile;
+  employee?: EmployeeDossier | null;
   // Additional fields can be added as needed for other sections (attendance, leaves, etc.)
+}
+
+export interface UpdateProfilePayload {
+  user?: Partial<UserProfile>;
+  organization?: Partial<OrganizationProfile>;
+  personalInfo?: Partial<PersonalInfo>;
+  statutoryIds?: Partial<StatutoryIds>;
+  bankDetails?: Partial<BankDetails>;
+  employee?: Partial<EmployeeDossier>;
 }
 
 /**
@@ -47,10 +103,7 @@ export const createProfile = async (payload: Partial<ProfileData>): Promise<Prof
  * Update personal details and/or organization details of the current user's profile.
  * Only mutable fields are sent; the backend should merge changes.
  */
-export const updateProfile = async (payload: {
-  user?: Partial<UserProfile>;
-  organization?: Partial<OrganizationProfile>;
-}): Promise<ProfileData> => {
+export const updateProfile = async (payload: UpdateProfilePayload): Promise<ProfileData> => {
   const { data } = await apiClient.patch<ProfileData>('/users/me/profile', payload);
   return data;
 };

@@ -37,13 +37,14 @@ import {
 } from '../../hooks/useExpenses';
 import { exportExpensesCsv } from '../../lib/expenseApi';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatMoney } from '../../lib/currency';
 import {
   EXPENSE_STATUSES,
   EXPENSE_STATUS_LABELS,
 } from '../../types/expenses';
 
 export const MyExpensesPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, organization } = useAuth();
   const [activeTab, setActiveTab] = useState<'claims' | 'travel' | 'advances'>('claims');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -292,7 +293,7 @@ export const MyExpensesPage: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 text-slate-600">{claim.items.length}</td>
                         <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono">
-                          {claim.currency} ${claim.totalAmount.toFixed(2)}
+                          {formatMoney(claim.totalAmount, claim.currency || organization?.baseCurrency)}
                         </td>
                         <td className="py-3 px-4">
                           <ExpenseStatusPill status={claim.status} size="sm" />
@@ -405,10 +406,10 @@ export const MyExpensesPage: React.FC = () => {
                         {tr.purpose}
                       </td>
                       <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono">
-                        ${(tr.estimatedTotalCost || tr.totalEstimated || 0).toFixed(2)}
+                        {formatMoney(tr.estimatedTotalCost || tr.totalEstimated || 0, organization?.baseCurrency)}
                       </td>
                       <td className="py-3 px-4 text-right font-medium text-slate-700 font-mono">
-                        ${(tr.actualTotalCost || tr.spentAmount || 0).toFixed(2)}
+                        {formatMoney(tr.actualTotalCost || tr.spentAmount || 0, organization?.baseCurrency)}
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -481,13 +482,13 @@ export const MyExpensesPage: React.FC = () => {
                         {adv.requiredByDate ? new Date(adv.requiredByDate).toLocaleDateString() : 'N/A'}
                       </td>
                       <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono">
-                        ${(adv.amount || 0).toFixed(2)}
+                        {formatMoney(adv.amount || 0, organization?.baseCurrency)}
                       </td>
                       <td className="py-3 px-4 text-right font-medium text-amber-700 font-mono">
-                        ${(adv.settledAmount || 0).toFixed(2)}
+                        {formatMoney(adv.settledAmount || 0, organization?.baseCurrency)}
                       </td>
                       <td className="py-3 px-4 text-right font-extrabold text-emerald-700 font-mono">
-                        ${(adv.balanceAmount !== undefined ? adv.balanceAmount : (adv.remainingBalance || 0)).toFixed(2)}
+                        {formatMoney(adv.balanceAmount !== undefined ? adv.balanceAmount : (adv.remainingBalance || 0), organization?.baseCurrency)}
                       </td>
                       <td className="py-3 px-4">
                         <span

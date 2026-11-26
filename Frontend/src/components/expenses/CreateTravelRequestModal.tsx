@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { FloatingDropdown, type DropdownOption } from '../ui/FloatingDropdown';
 import { useCreateTravelRequest } from '../../hooks/useExpenses';
+import { useAuth } from '../../contexts/AuthContext';
 import type { DepartmentBudget, ExpenseProject } from '../../types/expenses';
 
 interface CreateTravelRequestModalProps {
@@ -28,13 +29,14 @@ export const CreateTravelRequestModal: React.FC<CreateTravelRequestModalProps> =
   departments,
   projects = [],
 }) => {
+  const { organization } = useAuth();
   const [destination, setDestination] = useState('');
   const [purpose, setPurpose] = useState('');
   const [departureDate, setDepartureDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [departmentId, setDepartmentId] = useState(departments[0]?._id || '');
   const [projectId, setProjectId] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(organization?.baseCurrency || 'USD');
 
   // Cost estimates
   const [airfare, setAirfare] = useState<string>('');

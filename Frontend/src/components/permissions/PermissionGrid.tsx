@@ -261,6 +261,18 @@ export const PermissionGrid: React.FC<PermissionGridProps> = ({
                         </div>
                       </div>
 
+                      <div className="flex items-center gap-1">
+                        {meta?.isParent ? (
+                          <span className="text-[9px] uppercase font-mono font-extrabold text-orange-700 bg-orange-100/80 px-1.5 py-0.5 rounded border border-orange-200">
+                            Parent Module
+                          </span>
+                        ) : meta?.parent ? (
+                          <span className="text-[9px] uppercase font-mono font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                            ↳ Sub-Module of {meta.parent.toUpperCase()}
+                          </span>
+                        ) : null}
+                      </div>
+
                       <p
                         className="text-[11px] text-[#6b6b6b] line-clamp-1 font-normal leading-tight"
                         title={meta?.description}

@@ -1,5 +1,6 @@
 const Organization = require('../models/Organization');
 const User = require('../models/User');
+const Employee = require('../models/Employee');
 const ProfilePhoto = require('../models/ProfilePhoto');
 const AttendanceRecord = require('../models/AttendanceRecord');
 const LeaveRequest = require('../models/LeaveRequest');
@@ -139,6 +140,17 @@ const getMyProfile = async (req, res) => {
       else if (todayRecord.checkInAt) todayStatus = 'checked_in';
     }
 
+    // ── Linked Employee Record for HRMS Sub Module ──
+    let employee = await Employee.findOne({
+      organizationId: orgId,
+      $or: [{ userId: req.user._id }, { email: req.user.email.toLowerCase() }],
+    }).lean();
+
+    if (employee && !employee.userId) {
+      await Employee.updateOne({ _id: employee._id }, { $set: { userId: req.user._id } });
+      employee.userId = req.user._id;
+    }
+
     return res.status(200).json({
       user: {
         id: req.user._id.toString(),
@@ -190,6 +202,42 @@ const getMyProfile = async (req, res) => {
           createdAt: l.createdAt,
         })),
       },
+      employee: employee
+        ? {
+            id: employee._id.toString(),
+            employeeCode: employee.employeeCode,
+            fullName: employee.fullName,
+            email: employee.email,
+            phone: employee.phone || '',
+            designation: employee.designation || '',
+            departmentId: employee.departmentId || null,
+            branchId: employee.branchId || null,
+            personalInfo: {
+              dob: employee.personalInfo?.dob || employee.personalInfo?.dateOfBirth || null,
+              dateOfBirth: employee.personalInfo?.dateOfBirth || employee.personalInfo?.dob || null,
+              gender: employee.personalInfo?.gender || '',
+              maritalStatus: employee.personalInfo?.maritalStatus || '',
+              bloodGroup: employee.personalInfo?.bloodGroup || '',
+              currentAddress: employee.personalInfo?.currentAddress || employee.personalInfo?.address || '',
+              permanentAddress: employee.personalInfo?.permanentAddress || '',
+              nationality: employee.personalInfo?.nationality || 'Indian',
+            },
+            statutoryIds: {
+              pan: employee.statutoryIds?.pan || employee.statutoryIds?.taxId || '',
+              taxId: employee.statutoryIds?.taxId || employee.statutoryIds?.pan || '',
+              aadhaar: employee.statutoryIds?.aadhaar || employee.statutoryIds?.nationalId || '',
+              nationalId: employee.statutoryIds?.nationalId || employee.statutoryIds?.aadhaar || '',
+              uan: employee.statutoryIds?.uan || '',
+              passportNumber: employee.statutoryIds?.passportNumber || '',
+              passportExpiry: employee.statutoryIds?.passportExpiry || null,
+              drivingLicense: employee.statutoryIds?.drivingLicense || '',
+            },
+            bankDetails: employee.bankDetails || {},
+            emergencyContacts: employee.emergencyContacts || [],
+            education: employee.education || [],
+            workHistory: employee.workHistory || [],
+          }
+        : null,
     });
   } catch (err) {
     console.error('[getMyProfile] Error:', err);
@@ -205,7 +253,14 @@ const updateMyProfile = async (req, res) => {
   try {
     const userId = req.user._id;
     const orgId = req.organizationId;
-    const { user: userUpdates, organization: orgUpdates } = req.body;
+    const {
+      user: userUpdates,
+      organization: orgUpdates,
+      employee: employeeUpdates,
+      personalInfo: directPersonalInfo,
+      statutoryIds: directStatutoryIds,
+      bankDetails: directBankDetails,
+    } = req.body;
 
     const userObj = await User.findById(userId);
     if (!userObj) {
@@ -226,6 +281,9 @@ const updateMyProfile = async (req, res) => {
           userObj.email = normalizedEmail;
         }
       }
+      if (userUpdates.phone !== undefined) {
+        userObj.phone = String(userUpdates.phone).trim();
+      }
       if (userUpdates.status && ['active', 'invited', 'disabled'].includes(userUpdates.status)) {
         userObj.status = userUpdates.status;
       }
@@ -233,6 +291,111 @@ const updateMyProfile = async (req, res) => {
         userObj.role = userUpdates.role;
       }
       await userObj.save();
+    }
+
+    // ── Update or Provision Linked Employee (for HRMS Module) ──
+    const personalInfoUpdates = employeeUpdates?.personalInfo || directPersonalInfo;
+    const statutoryIdsUpdates = employeeUpdates?.statutoryIds || directStatutoryIds;
+    const bankDetailsUpdates = employeeUpdates?.bankDetails || directBankDetails;
+
+    let employeeObj = await Employee.findOne({
+      organizationId: orgId,
+      $or: [{ userId: userObj._id }, { email: userObj.email }],
+    });
+
+    if (personalInfoUpdates || statutoryIdsUpdates || bankDetailsUpdates || employeeUpdates || userUpdates) {
+      if (!employeeObj) {
+        const empCount = await Employee.countDocuments({ organizationId: orgId });
+        const employeeCode = `EMP-${String(empCount + 1).padStart(3, '0')}`;
+        employeeObj = new Employee({
+          organizationId: orgId,
+          userId: userObj._id,
+          employeeCode,
+          fullName: userObj.fullName,
+          email: userObj.email,
+          phone: userUpdates?.phone || userObj.phone || '',
+          designation: userObj.role ? userObj.role.replace('_', ' ').toUpperCase() : 'EMPLOYEE',
+          status: 'active',
+          employmentType: 'full_time',
+          joiningDate: userObj.createdAt || new Date(),
+          personalInfo: {},
+          statutoryIds: {},
+          bankDetails: {},
+        });
+      }
+
+      employeeObj.fullName = userObj.fullName;
+      employeeObj.email = userObj.email;
+      if (!employeeObj.userId) employeeObj.userId = userObj._id;
+      if (userUpdates?.phone !== undefined) employeeObj.phone = String(userUpdates.phone).trim();
+
+      if (personalInfoUpdates) {
+        employeeObj.personalInfo = employeeObj.personalInfo || {};
+        if (personalInfoUpdates.dob !== undefined || personalInfoUpdates.dateOfBirth !== undefined) {
+          const rawDob = personalInfoUpdates.dob || personalInfoUpdates.dateOfBirth;
+          const dobDate = rawDob ? new Date(rawDob) : null;
+          employeeObj.personalInfo.dob = dobDate;
+          employeeObj.personalInfo.dateOfBirth = dobDate;
+        }
+        if (personalInfoUpdates.gender !== undefined) {
+          employeeObj.personalInfo.gender = String(personalInfoUpdates.gender).trim();
+        }
+        if (personalInfoUpdates.maritalStatus !== undefined) {
+          employeeObj.personalInfo.maritalStatus = String(personalInfoUpdates.maritalStatus).trim();
+        }
+        if (personalInfoUpdates.bloodGroup !== undefined) {
+          employeeObj.personalInfo.bloodGroup = String(personalInfoUpdates.bloodGroup).trim();
+        }
+        if (personalInfoUpdates.currentAddress !== undefined) {
+          employeeObj.personalInfo.currentAddress = String(personalInfoUpdates.currentAddress).trim();
+          employeeObj.personalInfo.address = String(personalInfoUpdates.currentAddress).trim();
+        }
+        if (personalInfoUpdates.permanentAddress !== undefined) {
+          employeeObj.personalInfo.permanentAddress = String(personalInfoUpdates.permanentAddress).trim();
+        }
+        if (personalInfoUpdates.nationality !== undefined) {
+          employeeObj.personalInfo.nationality = String(personalInfoUpdates.nationality).trim();
+        }
+      }
+
+      if (statutoryIdsUpdates) {
+        employeeObj.statutoryIds = employeeObj.statutoryIds || {};
+        if (statutoryIdsUpdates.pan !== undefined || statutoryIdsUpdates.taxId !== undefined) {
+          const rawPan = statutoryIdsUpdates.pan || statutoryIdsUpdates.taxId || '';
+          employeeObj.statutoryIds.pan = String(rawPan).trim().toUpperCase();
+          employeeObj.statutoryIds.taxId = String(rawPan).trim().toUpperCase();
+        }
+        if (statutoryIdsUpdates.aadhaar !== undefined || statutoryIdsUpdates.nationalId !== undefined) {
+          const rawAadhaar = statutoryIdsUpdates.aadhaar || statutoryIdsUpdates.nationalId || '';
+          employeeObj.statutoryIds.aadhaar = String(rawAadhaar).trim();
+          employeeObj.statutoryIds.nationalId = String(rawAadhaar).trim();
+        }
+        if (statutoryIdsUpdates.uan !== undefined) {
+          employeeObj.statutoryIds.uan = String(statutoryIdsUpdates.uan).trim().toUpperCase();
+        }
+        if (statutoryIdsUpdates.passportNumber !== undefined) {
+          employeeObj.statutoryIds.passportNumber = String(statutoryIdsUpdates.passportNumber).trim().toUpperCase();
+        }
+        if (statutoryIdsUpdates.passportExpiry !== undefined) {
+          employeeObj.statutoryIds.passportExpiry = statutoryIdsUpdates.passportExpiry
+            ? new Date(statutoryIdsUpdates.passportExpiry)
+            : null;
+        }
+        if (statutoryIdsUpdates.drivingLicense !== undefined) {
+          employeeObj.statutoryIds.drivingLicense = String(statutoryIdsUpdates.drivingLicense).trim().toUpperCase();
+        }
+      }
+
+      if (bankDetailsUpdates) {
+        employeeObj.bankDetails = employeeObj.bankDetails || {};
+        if (bankDetailsUpdates.accountName !== undefined) employeeObj.bankDetails.accountName = String(bankDetailsUpdates.accountName).trim();
+        if (bankDetailsUpdates.accountNumber !== undefined) employeeObj.bankDetails.accountNumber = String(bankDetailsUpdates.accountNumber).trim();
+        if (bankDetailsUpdates.bankName !== undefined) employeeObj.bankDetails.bankName = String(bankDetailsUpdates.bankName).trim();
+        if (bankDetailsUpdates.ifscOrRouting !== undefined) employeeObj.bankDetails.ifscOrRouting = String(bankDetailsUpdates.ifscOrRouting).trim().toUpperCase();
+        if (bankDetailsUpdates.branchName !== undefined) employeeObj.bankDetails.branchName = String(bankDetailsUpdates.branchName).trim();
+      }
+
+      await employeeObj.save();
     }
 
     if (orgUpdates && orgId) {
@@ -263,9 +426,17 @@ const updateMyProfile = async (req, res) => {
         id: userObj._id.toString(),
         fullName: userObj.fullName,
         email: userObj.email,
+        phone: userObj.phone || employeeObj?.phone || '',
         role: userObj.role,
         status: userObj.status,
       },
+      employee: employeeObj ? {
+        id: employeeObj._id.toString(),
+        employeeCode: employeeObj.employeeCode,
+        personalInfo: employeeObj.personalInfo,
+        statutoryIds: employeeObj.statutoryIds,
+        bankDetails: employeeObj.bankDetails,
+      } : null,
     });
   } catch (err) {
     console.error('[updateMyProfile] Error:', err);
@@ -394,6 +565,31 @@ const createUser = async (req, res) => {
       organizationId: orgId,
       status: 'active',
     });
+
+    // Also auto-provision linked Employee record for HRMS
+    try {
+      const existingEmp = await Employee.findOne({ organizationId: orgId, email: normalizedEmail });
+      if (!existingEmp) {
+        const empCount = await Employee.countDocuments({ organizationId: orgId });
+        const employeeCode = `EMP-${String(empCount + 1).padStart(3, '0')}`;
+        await Employee.create({
+          organizationId: orgId,
+          userId: newUser._id,
+          employeeCode,
+          fullName: newUser.fullName,
+          email: normalizedEmail,
+          designation: role.replace('_', ' ').toUpperCase(),
+          status: 'active',
+          employmentType: 'full_time',
+          joiningDate: new Date(),
+        });
+      } else if (!existingEmp.userId) {
+        existingEmp.userId = newUser._id;
+        await existingEmp.save();
+      }
+    } catch (empErr) {
+      console.warn('[createUser] Employee auto-provision warning:', empErr.message);
+    }
 
     // Record audit log
     await createAuditLog({

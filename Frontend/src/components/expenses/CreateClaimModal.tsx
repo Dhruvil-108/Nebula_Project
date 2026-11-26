@@ -90,7 +90,7 @@ export const CreateClaimModal: React.FC<CreateClaimModalProps> = ({
   onClose,
   departments,
 }) => {
-  const { user } = useAuth();
+  const { user, organization } = useAuth();
   const [title, setTitle] = useState('');
   const [departmentId, setDepartmentId] = useState(departments[0]?._id || '');
   const [projectId, setProjectId] = useState('');
@@ -98,7 +98,7 @@ export const CreateClaimModal: React.FC<CreateClaimModalProps> = ({
   const [travelRequestId, setTravelRequestId] = useState('');
   const [cashAdvanceId, setCashAdvanceId] = useState('');
   const [deductAdvance, setDeductAdvance] = useState(false);
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(organization?.baseCurrency || 'USD');
   const [notes, setNotes] = useState('');
   const [isAiScanOpen, setIsAiScanOpen] = useState(false);
   const [quickAddText, setQuickAddText] = useState('');

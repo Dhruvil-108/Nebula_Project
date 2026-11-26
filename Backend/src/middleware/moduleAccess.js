@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { Permission } = require('../models/Permission');
+const Organization = require('../models/Organization');
 const { ROLES } = require('../config/roles');
 
 /**
@@ -9,7 +10,8 @@ const { ROLES } = require('../config/roles');
  * Falls back to the same defaults as permissionController.getDefaultActions
  * when no explicit row exists for (organizationId, role, module).
  *
- * super_admin ALWAYS passes — owner-level bypass, mirroring requireRole.
+ * super_admin passes role checks — but ONLY for modules enabled in the
+ * organization's primaryFocus (workspace module subscription).
  *
  * Usage:
  *   router.get('/leads', requireAuth, requireModuleAccess('crm', 'view'), handler)
@@ -25,14 +27,28 @@ const requireModuleAccess = (moduleName, action) => {
         return res.status(401).json({ error: 'Not authenticated.' });
       }
 
-      // super_admin always bypasses module checks
-      if (req.user.role === ROLES.SUPER_ADMIN) {
-        return next();
-      }
-
       const orgId = req.organizationId;
       if (!orgId) {
         return res.status(401).json({ error: 'Organization context missing.' });
+      }
+
+      // 1. Workspace-level module subscription check:
+      // If the workspace configured primaryFocus (e.g. ['crm', 'expenses', 'inventory'])
+      // and it does NOT include 'all', modules not in primaryFocus are completely disabled
+      // for the entire workspace — even for super_admin.
+      const org = req.organization || (await Organization.findById(orgId).select('primaryFocus').lean());
+      if (org && Array.isArray(org.primaryFocus) && org.primaryFocus.length > 0 && !org.primaryFocus.includes('all')) {
+        if (!org.primaryFocus.includes(moduleName)) {
+          return res.status(403).json({
+            error: `The ${moduleName.toUpperCase()} module is not enabled for this workspace.`,
+            code: 'MODULE_NOT_ENABLED',
+          });
+        }
+      }
+
+      // 2. super_admin bypasses role-based permission checks for enabled modules
+      if (req.user.role === ROLES.SUPER_ADMIN) {
+        return next();
       }
 
       const permission = await Permission.findOne({
